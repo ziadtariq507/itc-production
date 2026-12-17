@@ -28,26 +28,27 @@
     .btn:hover { background:var(--accent-light); }
     .btn-success { background:var(--success); }
     .btn-secondary { background:#475569; }
-    .container { padding:24px; max-width:1440px; margin:0 auto; }
+    .container { padding:24px; max-width:1600px; margin:0 auto; }
     .stock-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:24px; }
     .stock-card { background:var(--card); border-radius:12px; padding:16px; border:1px solid var(--border); }
     .stock-card h3 { font-size:15px; margin-bottom:8px; color:var(--accent-light); }
-    .lines-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:20px; margin-bottom:24px; }
-    .line-card { background:var(--card); border-radius:16px; padding:20px; border:1px solid var(--border); }
-    .line-card h2 { font-size:17px; margin-bottom:14px; color:var(--accent-light); }
-    .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:14px; }
+    .lines-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:24px; }
+    .line-card { background:var(--card); border-radius:16px; padding:18px; border:1px solid var(--border); }
+    .line-card h2 { font-size:16px; margin-bottom:12px; color:var(--accent-light); }
+    .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:12px; }
     .stat { text-align:center; }
-    .stat-label { font-size:11px; color:var(--muted); }
-    .stat-value { font-size:20px; font-weight:700; }
-    .scan-box input, .scan-box select { width:100%; padding:10px; border-radius:8px; border:1px solid var(--border); background:var(--navy); color:white; margin-bottom:8px; }
-    .scan-box .btn { width:100%; margin-bottom:6px; }
+    .stat-label { font-size:10px; color:var(--muted); }
+    .stat-value { font-size:18px; font-weight:700; }
+    .scan-box input, .scan-box select { width:100%; padding:9px; border-radius:8px; border:1px solid var(--border); background:var(--navy); color:white; margin-bottom:6px; font-size:13px; }
+    .scan-box .btn { width:100%; margin-bottom:4px; padding:8px; }
     .section { background:var(--card); border-radius:16px; padding:20px; margin-bottom:20px; border:1px solid var(--border); }
     .section h3 { margin-bottom:12px; }
     table { width:100%; border-collapse:collapse; font-size:13px; }
     th, td { padding:8px; text-align:left; border-bottom:1px solid var(--border); }
     th { color:var(--muted); font-size:11px; text-transform:uppercase; }
     .approval-box { margin-top:12px; padding:12px; background:rgba(0,0,0,0.2); border-radius:8px; }
-    @media (max-width:1000px) { .lines-grid, .stock-grid { grid-template-columns:1fr; } }
+    @media (max-width:1200px) { .lines-grid { grid-template-columns:repeat(2,1fr); } }
+    @media (max-width:700px) { .lines-grid, .stock-grid { grid-template-columns:1fr; } }
   </style>
 </head>
 <body>
@@ -143,6 +144,26 @@
             <button class="btn" onclick="recordProduction(3)">Record</button>
           </div>
         </div>
+        <div class="line-card">
+          <h2>Line 4</h2>
+          <div class="stats">
+            <div class="stat"><div class="stat-label">Reels</div><div class="stat-value" id="l4-reels">0</div></div>
+            <div class="stat"><div class="stat-label">Tonnage</div><div class="stat-value" id="l4-tonnage">0.00</div></div>
+            <div class="stat"><div class="stat-label">Pallets</div><div class="stat-value" id="l4-pallets">0</div></div>
+            <div class="stat"><div class="stat-label">Cases</div><div class="stat-value" id="l4-cases">0</div></div>
+          </div>
+          <div class="scan-box">
+            <select id="l4-product"><option value="">Product Type</option><option>Toilet Rolls</option><option>Kitchen Towels</option><option>Facial Tissues</option><option>Napkins</option><option>Industrial</option></select>
+            <input type="text" id="l4-productcode" placeholder="Product Code">
+            <input type="text" id="l4-scan" placeholder="Scan / Enter Reel Code" onkeypress="if(event.key==='Enter') scanReel(4)">
+            <input type="number" id="l4-tonnage-in" placeholder="Tonnage used (t)" step="0.01">
+            <input type="number" id="l4-pallets-in" placeholder="Pallets made">
+            <input type="number" id="l4-cases-in" placeholder="Cases made">
+            <input type="text" id="l4-issue" placeholder="Issue / Downtime">
+            <input type="file" id="l4-photo" accept="image/*">
+            <button class="btn" onclick="recordProduction(4)">Record</button>
+          </div>
+        </div>
       </div>
 
       <div class="section">
@@ -212,7 +233,7 @@
     function updateUI() {
       const today = getDate();
       const se = entries.filter(e => e.date === today && e.shift === currentShift);
-      for (let i = 1; i <= 3; i++) {
+      for (let i = 1; i <= 4; i++) {
         const le = se.filter(e => e.line === i);
         document.getElementById(`l${i}-reels`).textContent = le.filter(e => e.reel).length;
         document.getElementById(`l${i}-tonnage`).textContent = le.reduce((s,e) => s + (parseFloat(e.tonnage)||0), 0).toFixed(2);
@@ -266,7 +287,7 @@
       const today = getDate();
       const se = entries.filter(e => e.date === today && e.shift === currentShift);
       let html = `<h4>${currentShift} Shift – ${today}</h4><p>Supervisor: ${getSup() || "-"}</p><table><thead><tr><th>Line</th><th>Product</th><th>Code</th><th>Operator</th><th>Reels</th><th>Tonnage</th><th>Pallets</th><th>Cases</th><th>Issues</th></tr></thead><tbody>`;
-      for (let i = 1; i <= 3; i++) {
+      for (let i = 1; i <= 4; i++) {
         const le = se.filter(e => e.line === i);
         html += `<tr><td>${i}</td><td>${[...new Set(le.map(e=>e.product).filter(Boolean))].join(", ")||"-"}</td><td>${[...new Set(le.map(e=>e.productcode).filter(Boolean))].join(", ")||"-"}</td><td>${[...new Set(le.map(e=>e.operator))].join(", ")||"-"}</td><td>${le.filter(e=>e.reel).map(e=>e.reel).join(", ")||"-"}</td><td>${le.reduce((s,e)=>s+(parseFloat(e.tonnage)||0),0).toFixed(2)}</td><td>${le.reduce((s,e)=>s+(parseInt(e.pallets)||0),0)}</td><td>${le.reduce((s,e)=>s+(parseInt(e.cases)||0),0)}</td><td>${le.filter(e=>e.issue).map(e=>e.issue).join("; ")||"-"}</td></tr>`;
       }
@@ -287,7 +308,7 @@
       const today = getDate();
       const se = entries.filter(e => e.date === today && e.shift === currentShift);
       const rows = [];
-      for (let i = 1; i <= 3; i++) {
+      for (let i = 1; i <= 4; i++) {
         const le = se.filter(e => e.line === i);
         rows.push({
           Line: i,
