@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ITC Production</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    :root {
+      --navy: #0a1628; --navy-light: #12263f; --card: #1b314d; --accent: #1d4ed8; --accent-light: #3b82f6;
+      --success: #059669; --warning: #d97706; --text: #f1f5f9; --muted: #94a3b8; --border: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', system-ui, sans-serif; background: var(--navy); color: var(--text); line-height: 1.5; }
+    .header { background: var(--navy-light); padding: 18px 28px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); flex-wrap: wrap; gap: 16px; }
+    .logo { font-size: 22px; font-weight: 700; letter-spacing: 0.5px; }
+    .logo span { color: var(--accent-light); }
+    .controls { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .controls input, .controls select { padding: 9px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--navy); color: var(--text); font-size: 14px; }
+    .shift-badge { background: var(--accent); padding: 8px 16px; border-radius: 20px; font-size: 13px; font-weight: 600; }
+    .btn { background: var(--accent); color: white; border: none; padding: 10px 18px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 14px; }
+    .btn:hover { background: var(--accent-light); }
+    .btn-success { background: var(--success); }
+    .btn-secondary { background: #475569; }
+    .container { padding: 28px; max-width: 1440px; margin: 0 auto; }
+    .lines-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-bottom: 28px; }
+    .line-card { background: var(--card); border-radius: 16px; padding: 22px; border: 1px solid var(--border); box-shadow: 0 4px 20px rgba(0,0,0,0.2); }
+    .line-card h2 { font-size: 18px; margin-bottom: 16px; color: var(--accent-light); }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 18px; }
+    .stat { text-align: center; }
+    .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .stat-value { font-size: 22px; font-weight: 700; margin-top: 4px; }
+    .scan-box input, .scan-box select { width: 100%; padding: 11px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--navy); color: var(--text); margin-bottom: 8px; font-size: 14px; }
+    .scan-box .btn { width: 100%; margin-bottom: 6px; }
+    .section { background: var(--card); border-radius: 16px; padding: 22px; margin-bottom: 22px; border: 1px solid var(--border); }
+    .section h3 { margin-bottom: 14px; font-size: 17px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { padding: 10px 8px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; }
+    tr:hover { background: rgba(37, 99, 235, 0.08); }
+    .approval-box { margin-top: 16px; padding: 14px; background: rgba(0,0,0,0.2); border-radius: 10px; }
+    .photo-preview { max-width: 120px; max-height: 80px; margin-top: 6px; border-radius: 6px; }
+    @media (max-width: 1024px) { .lines-grid { grid-template-columns: 1fr; } .stats { grid-template-columns: repeat(2, 1fr); } }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="logo">ITC <span>Production</span></div>
+    <div class="controls">
+      <input type="text" id="operatorName" placeholder="Operator Name">
+      <input type="date" id="prodDate">
+      <span class="shift-badge" id="currentShift">Day Shift</span>
+      <button class="btn" onclick="toggleShift()">Switch Shift</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="lines-grid">
+      <div class="line-card">
+        <h2>Line 1</h2>
+        <div class="stats">
+          <div class="stat"><div class="stat-label">Reels</div><div class="stat-value" id="l1-reels">0</div></div>
+          <div class="stat"><div class="stat-label">Tonnage</div><div class="stat-value" id="l1-tonnage">0.00</div></div>
+          <div class="stat"><div class="stat-label">Pallets</div><div class="stat-value" id="l1-pallets">0</div></div>
+          <div class="stat"><div class="stat-label">Cases</div><div class="stat-value" id="l1-cases">0</div></div>
+        </div>
+        <div class="scan-box">
+          <select id="l1-product"><option value="">Product Type</option><option>Toilet Rolls</option><option>Kitchen Towels</option><option>Facial Tissues</option><option>Napkins</option><option>Industrial</option></select>
+          <input type="text" id="l1-scan" placeholder="Scan Parent Reel Barcode" onkeypress="if(event.key==='Enter') scanReel(1)">
+          <input type="number" id="l1-tonnage-in" placeholder="Tonnage used (t)" step="0.01">
+          <input type="number" id="l1-pallets-in" placeholder="Pallets made">
+          <input type="number" id="l1-cases-in" placeholder="Cases made">
+          <input type="text" id="l1-issue" placeholder="Issue / Downtime notes">
+          <input type="file" id="l1-photo" accept="image/*" style="margin-bottom:8px;">
+          <button class="btn" onclick="recordProduction(1)">Record Production</button>
+        </div>
+      </div>
+
+      <div class="line-card">
+        <h2>Line 2</h2>
+        <div class="stats">
+          <div class="stat"><div class="stat-label">Reels</div><div class="stat-value" id="l2-reels">0</div></div>
+          <div class="stat"><div class="stat-label">Tonnage</div><div class="stat-value" id="l2-tonnage">0.00</div></div>
+          <div class="stat"><div class="stat-label">Pallets</div><div class="stat-value" id="l2-pallets">0</div></div>
+          <div class="stat"><div class="stat-label">Cases</div><div class="stat-value" id="l2-cases">0</div></div>
+        </div>
+        <div class="scan-box">
+          <select id="l2-product"><option value="">Product Type</option><option>Toilet Rolls</option><option>Kitchen Towels</option><option>Facial Tissues</option><option>Napkins</option><option>Industrial</option></select>
+          <input type="text" id="l2-scan" placeholder="Scan Parent Reel Barcode" onkeypress="if(event.key==='Enter') scanReel(2)">
+          <input type="number" id="l2-tonnage-in" placeholder="Tonnage used (t)" step="0.01">
+          <input type="number" id="l2-pallets-in" placeholder="Pallets made">
+          <input type="number" id="l2-cases-in" placeholder="Cases made">
+          <input type="text" id="l2-issue" placeholder="Issue / Downtime notes">
+          <input type="file" id="l2-photo" accept="image/*" style="margin-bottom:8px;">
+          <button class="btn" onclick="recordProduction(2)">Record Production</button>
+        </div>
+      </div>
+
+      <div class="line-card">
+        <h2>Line 3</h2>
+        <div class="stats">
+          <div class="stat"><div class="stat-label">Reels</div><div class="stat-value" id="l3-reels">0</div></div>
+          <div class="stat"><div class="stat-label">Tonnage</div><div class="stat-value" id="l3-tonnage">0.00</div></div>
+          <div class="stat"><div class="stat-label">Pallets</div><div class="stat-value" id="l3-pallets">0</div></div>
+          <div class="stat"><div class="stat-label">Cases</div><div class="stat-value" id="l3-cases">0</div></div>
+        </div>
+        <div class="scan-box">
+          <select id="l3-product"><option value="">Product Type</option><option>Toilet Rolls</option><option>Kitchen Towels</option><option>Facial Tissues</option><option>Napkins</option><option>Industrial</option></select>
+          <input type="text" id="l3-scan" placeholder="Scan Parent Reel Barcode" onkeypress="if(event.key==='Enter') scanReel(3)">
+          <input type="number" id="l3-tonnage-in" placeholder="Tonnage used (t)" step="0.01">
+          <input type="number" id="l3-pallets-in" placeholder="Pallets made">
+          <input type="number" id="l3-cases-in" placeholder="Cases made">
+          <input type="text" id="l3-issue" placeholder="Issue / Downtime notes">
+          <input type="file" id="l3-photo" accept="image/*" style="margin-bottom:8px;">
+          <button class="btn" onclick="recordProduction(3)">Record Production</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>Shift Production Report</h3>
+      <button class="btn btn-success" onclick="generateReport()">Generate Shift Report</button>
+      <button class="btn btn-secondary" onclick="exportExcel()" style="margin-left:8px;">Export Excel</button>
+      <button class="btn btn-secondary" onclick="exportPDF()" style="margin-left:8px;">Export PDF</button>
+      <div id="reportArea" style="margin-top:16px;"></div>
+      <div class="approval-box" id="approvalBox" style="display:none;">
+        <strong>Supervisor Approval</strong><br>
+        <input type="text" id="supervisorName" placeholder="Supervisor Name" style="margin:8px 0; width:220px;">
+        <button class="btn" onclick="approveReport()">Approve Shift Report</button>
+        <div id="approvalStatus" style="margin-top:8px; color:var(--success);"></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <h3>Recent Entries (Current Shift)</h3>
+      <table id="entriesTable">
+        <thead>
+          <tr>
+            <th>Time</th><th>Line</th><th>Product</th><th>Operator</th><th>Reel</th><th>Tonnage</th><th>Pallets</th><th>Cases</th><th>Issue</th><th>Photo</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    let currentShift = 'Day';
+    let entries = JSON.parse(localStorage.getItem('itcEntries') || '[]');
+    let approved = JSON.parse(localStorage.getItem('itcApproved') || '{}');
+
+    document.getElementById('prodDate').valueAsDate = new Date();
+
+    function save() { localStorage.setItem('itcEntries', JSON.stringify(entries)); localStorage.setItem('itcApproved', JSON.stringify(approved)); }
+    function getOperator() { return document.getElementById('operatorName').value.trim() || 'Unknown'; }
+    function getDate() { return document.getElementById('prodDate').value; }
+    function key() { return getDate() + '-' + currentShift; }
+
+    function updateUI() {
+      const today = getDate();
+      const shiftEntries = entries.filter(e => e.date === today && e.shift === currentShift);
+      for (let i = 1; i <= 3; i++) {
+        const lineEntries = shiftEntries.filter(e => e.line === i);
+        document.getElementById(`l${i}-reels`).textContent = lineEntries.filter(e => e.reel).length;
+        document.getElementById(`l${i}-tonnage`).textContent = lineEntries.reduce((s, e) => s + (parseFloat(e.tonnage) || 0), 0).toFixed(2);
+        document.getElementById(`l${i}-pallets`).textContent = lineEntries.reduce((s, e) => s + (parseInt(e.pallets) || 0), 0);
+        document.getElementById(`l${i}-cases`).textContent = lineEntries.reduce((s, e) => s + (parseInt(e.cases) || 0), 0);
+      }
+      const tbody = document.querySelector('#entriesTable tbody');
+      tbody.innerHTML = shiftEntries.slice(-25).reverse().map(e => `
+        <tr>
+          <td>${e.time}</td><td>Line ${e.line}</td><td>${e.product || '-'}</td><td>${e.operator}</td>
+          <td>${e.reel || '-'}</td><td>${e.tonnage || 0}</td><td>${e.pallets || 0}</td><td>${e.cases || 0}</td>
+          <td>${e.issue || '-'}</td>
+          <td>${e.photo ? '<img class="photo-preview" src="'+e.photo+'">' : '-'}</td>
+        </tr>
+      `).join('');
+      document.getElementById('currentShift').textContent = currentShift + ' Shift';
+      const ap = approved[key()];
+      document.getElementById('approvalStatus').textContent = ap ? `Approved by ${ap.name} at ${ap.time}` : '';
+    }
+
+    function scanReel(line) {
+      const barcode = document.getElementById(`l${line}-scan`).value.trim();
+      if (!barcode) return alert('Scan or enter reel barcode');
+      const product = document.getElementById(`l${line}-product`).value;
+      entries.push({ time: new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}), date: getDate(), shift: currentShift, line, operator: getOperator(), product, reel: barcode, tonnage: 0, pallets: 0, cases: 0, issue: '', photo: '' });
+      document.getElementById(`l${line}-scan`).value = '';
+      save(); updateUI();
+    }
+
+    function recordProduction(line) {
+      const tonnage = parseFloat(document.getElementById(`l${line}-tonnage-in`).value) || 0;
+      const pallets = parseInt(document.getElementById(`l${line}-pallets-in`).value) || 0;
+      const cases = parseInt(document.getElementById(`l${line}-cases-in`).value) || 0;
+      const issue = document.getElementById(`l${line}-issue`).value.trim();
+      const product = document.getElementById(`l${line}-product`).value;
+      const fileInput = document.getElementById(`l${line}-photo`);
+      if (tonnage === 0 && pallets === 0 && cases === 0 && !issue) return alert('Enter at least one value');
+
+      const entry = { time: new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}), date: getDate(), shift: currentShift, line, operator: getOperator(), product, reel: '', tonnage, pallets, cases, issue, photo: '' };
+
+      if (fileInput.files && fileInput.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          entry.photo = e.target.result;
+          entries.push(entry);
+          clearInputs(line);
+          save(); updateUI();
+        };
+        reader.readAsDataURL(fileInput.files[0]);
+      } else {
+        entries.push(entry);
+        clearInputs(line);
+        save(); updateUI();
+      }
+    }
+
+    function clearInputs(line) {
+      ['tonnage-in','pallets-in','cases-in','issue','photo'].forEach(id => {
+        const el = document.getElementById(`l${line}-${id}`);
+        if (el) el.value = '';
+      });
+    }
+
+    function toggleShift() { currentShift = currentShift === 'Day' ? 'Night' : 'Day'; updateUI(); }
+
+    function generateReport() {
+      const today = getDate();
+      const shiftEntries = entries.filter(e => e.date === today && e.shift === currentShift);
+      let html = `<h4 style="margin-bottom:12px;">${currentShift} Shift Report – ${today}</h4>
+        <table><thead><tr><th>Line</th><th>Product</th><th>Operator(s)</th><th>Reels</th><th>Tonnage</th><th>Pallets</th><th>Cases</th><th>Issues</th></tr></thead><tbody>`;
+      for (let i = 1; i <= 3; i++) {
+        const le = shiftEntries.filter(e => e.line === i);
+        const products = [...new Set(le.map(e => e.product).filter(Boolean))].join(', ') || '-';
+        const reels = le.filter(e => e.reel).map(e => e.reel).join(', ') || '-';
+        const tonnage = le.reduce((s, e) => s + (parseFloat(e.tonnage) || 0), 0).toFixed(2);
+        const pallets = le.reduce((s, e) => s + (parseInt(e.pallets) || 0), 0);
+        const cases = le.reduce((s, e) => s + (parseInt(e.cases) || 0), 0);
+        const issues = le.filter(e => e.issue).map(e => e.issue).join('; ') || '-';
+        const ops = [...new Set(le.map(e => e.operator))].filter(Boolean).join(', ') || '-';
+        html += `<tr><td>Line ${i}</td><td>${products}</td><td>${ops}</td><td>${reels}</td><td>${tonnage}</td><td>${pallets}</td><td>${cases}</td><td>${issues}</td></tr>`;
+      }
+      html += '</tbody></table>';
+      document.getElementById('reportArea').innerHTML = html;
+      document.getElementById('approvalBox').style.display = 'block';
+    }
+
+    function approveReport() {
+      const name = document.getElementById('supervisorName').value.trim();
+      if (!name) return alert('Enter supervisor name');
+      approved[key()] = { name, time: new Date().toLocaleString() };
+      save();
+      document.getElementById('approvalStatus').textContent = `Approved by ${name} at ${approved[key()].time}`;
+    }
+
+    function getReportData() {
+      const today = getDate();
+      const shiftEntries = entries.filter(e => e.date === today && e.shift === currentShift);
+      const rows = [];
+      for (let i = 1; i <= 3; i++) {
+        const le = shiftEntries.filter(e => e.line === i);
+        rows.push({
+          Line: i,
+          Product: [...new Set(le.map(e => e.product).filter(Boolean))].join(', ') || '-',
+          Operators: [...new Set(le.map(e => e.operator))].filter(Boolean).join(', ') || '-',
+          Reels: le.filter(e => e.reel).map(e => e.reel).join(', ') || '-',
+          Tonnage: le.reduce((s, e) => s + (parseFloat(e.tonnage) || 0), 0).toFixed(2),
+          Pallets: le.reduce((s, e) => s + (parseInt(e.pallets) || 0), 0),
+          Cases: le.reduce((s, e) => s + (parseInt(e.cases) || 0), 0),
+          Issues: le.filter(e => e.issue).map(e => e.issue).join('; ') || '-'
+        });
+      }
+      return rows;
+    }
+
+    function exportExcel() {
+      const data = getReportData();
+      const ws = XLSX.utils.json_to_sheet(data);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Shift Report");
+      XLSX.writeFile(wb, `ITC_Production_${getDate()}_${currentShift}.xlsx`);
+    }
+
+    function exportPDF() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      doc.setFontSize(16);
+      doc.text(`ITC Production – ${currentShift} Shift Report`, 14, 20);
+      doc.setFontSize(11);
+      doc.text(`Date: ${getDate()}`, 14, 28);
+      const data = getReportData();
+      doc.autoTable({
+        startY: 35,
+        head: [['Line','Product','Operators','Reels','Tonnage','Pallets','Cases','Issues']],
+        body: data.map(r => [r.Line, r.Product, r.Operators, r.Reels, r.Tonnage, r.Pallets, r.Cases, r.Issues])
+      });
+      doc.save(`ITC_Production_${getDate()}_${currentShift}.pdf`);
+    }
+
+    updateUI();
+  </script>
+</body>
+</html>
