@@ -30,7 +30,7 @@
     .btn-secondary { background:#475569; }
     .container { padding:24px; max-width:1600px; margin:0 auto; }
     .stock-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:24px; }
-    .stock-card { background:var(--card); border-radius:12px; padding:16px; border:1px solid var(--border); }
+    .stock-card { background:var(--card); border-radius:12px; padding:16px; border:1px solid var(--border); max-height:200px; overflow-y:auto; }
     .stock-card h3 { font-size:15px; margin-bottom:8px; color:var(--accent-light); }
     .lines-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:24px; }
     .line-card { background:var(--card); border-radius:16px; padding:18px; border:1px solid var(--border); }
@@ -78,9 +78,9 @@
 
     <div class="container">
       <div class="stock-grid">
-        <div class="stock-card"><h3>Alfa</h3><div id="stock-alfa">Stock overview</div></div>
-        <div class="stock-card"><h3>Wittion Mill</h3><div id="stock-wittion">Stock overview</div></div>
-        <div class="stock-card"><h3>Jenkins</h3><div id="stock-jenkins">Stock overview</div></div>
+        <div class="stock-card"><h3>Alfa</h3><div id="stock-alfa">Loading...</div></div>
+        <div class="stock-card"><h3>Wittion Mill</h3><div id="stock-wittion">Loading...</div></div>
+        <div class="stock-card"><h3>Jenkins</h3><div id="stock-jenkins">Loading...</div></div>
       </div>
 
       <div class="lines-grid">
@@ -192,6 +192,7 @@
 
   <script>
     const POWER_AUTOMATE_URL = "https://defaultd7490ed6b9e94340bd3e8b24fb944d.c2.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/06/workflows/a061647f897a4abc9174b02f2e0e60bb/triggers/manual/paths/invoke?api-version=1";
+    const STOCK_URL = "https://defaultd7490ed6b9e94340bd3e8b24fb944d.c2.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/30/workflows/e54c74cd337c4190bba15d9e6eb05d11/triggers/manual/paths/invoke?api-version=1";
     const USERS = {
       "admin": "admin2026",
       "day1": "dayshift1",
@@ -211,163 +212,3 @@
       if (USERS[u] && USERS[u] === p) {
         document.getElementById("loginScreen").style.display = "none";
         document.getElementById("mainApp").style.display = "block";
-        localStorage.setItem("itcUser", u);
-      } else {
-        document.getElementById("loginError").textContent = "Invalid username or password";
-      }
-    }
-    function logout() {
-      localStorage.removeItem("itcUser");
-      location.reload();
-    }
-    if (localStorage.getItem("itcUser")) {
-      document.getElementById("loginScreen").style.display = "none";
-      document.getElementById("mainApp").style.display = "block";
-    }
-
-    function save() { localStorage.setItem("itcEntries", JSON.stringify(entries)); localStorage.setItem("itcApproved", JSON.stringify(approved)); }
-    function getOp() { return document.getElementById("operatorName").value.trim() || "Unknown"; }
-    function getSup() { return document.getElementById("supervisorName").value.trim() || ""; }
-    function getDate() { return document.getElementById("prodDate").value; }
-    function key() { return getDate() + "-" + currentShift; }
-
-    function updateUI() {
-      const today = getDate();
-      const se = entries.filter(e => e.date === today && e.shift === currentShift);
-      for (let i = 1; i <= 4; i++) {
-        const le = se.filter(e => e.line === i);
-        document.getElementById(`l${i}-reels`).textContent = le.filter(e => e.reel).length;
-        document.getElementById(`l${i}-tonnage`).textContent = le.reduce((s,e) => s + (parseFloat(e.tonnage)||0), 0).toFixed(2);
-        document.getElementById(`l${i}-pallets`).textContent = le.reduce((s,e) => s + (parseInt(e.pallets)||0), 0);
-        document.getElementById(`l${i}-cases`).textContent = le.reduce((s,e) => s + (parseInt(e.cases)||0), 0);
-      }
-      document.querySelector("#entriesTable tbody").innerHTML = se.slice(-20).reverse().map(e => `
-        <tr><td>${e.time}</td><td>${e.line}</td><td>${e.product||"-"}</td><td>${e.productcode||"-"}</td><td>${e.operator}</td><td>${e.reel||"-"}</td><td>${e.tonnage||0}</td><td>${e.pallets||0}</td><td>${e.cases||0}</td><td>${e.issue||"-"}</td></tr>
-      `).join("");
-      document.getElementById("currentShift").textContent = currentShift + " Shift";
-      const ap = approved[key()];
-      document.getElementById("approvalStatus").textContent = ap ? `Approved by ${ap.name}` : "";
-    }
-
-    async function scanReel(line) {
-      const code = document.getElementById(`l${line}-scan`).value.trim();
-      if (!code) return alert("Enter reel code");
-      const entry = {
-        time: new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}),
-        date: getDate(), shift: currentShift, line, operator: getOp(), supervisor: getSup(),
-        product: document.getElementById(`l${line}-product`).value,
-        productcode: document.getElementById(`l${line}-productcode`).value.trim(),
-        reel: code, tonnage:0, pallets:0, cases:0, issue:""
-      };
-      entries.push(entry);
-      document.getElementById(`l${line}-scan`).value = "";
-      save(); updateUI();
-
-      try {
-        await fetch(POWER_AUTOMATE_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            date: entry.date,
-            shift: entry.shift,
-            line: entry.line,
-            code: entry.reel,
-            operator: entry.operator
-          })
-        });
-      } catch (e) {
-        console.log("Power Automate update failed", e);
-      }
-    }
-
-    function recordProduction(line) {
-      const tonnage = parseFloat(document.getElementById(`l${line}-tonnage-in`).value) || 0;
-      const pallets = parseInt(document.getElementById(`l${line}-pallets-in`).value) || 0;
-      const cases = parseInt(document.getElementById(`l${line}-cases-in`).value) || 0;
-      const issue = document.getElementById(`l${line}-issue`).value.trim();
-      if (!tonnage && !pallets && !cases && !issue) return alert("Enter at least one value");
-      entries.push({
-        time: new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}),
-        date: getDate(), shift: currentShift, line, operator: getOp(), supervisor: getSup(),
-        product: document.getElementById(`l${line}-product`).value,
-        productcode: document.getElementById(`l${line}-productcode`).value.trim(),
-        reel: "", tonnage, pallets, cases, issue
-      });
-      ["tonnage-in","pallets-in","cases-in","issue","productcode"].forEach(id => {
-        const el = document.getElementById(`l${line}-${id}`); if (el) el.value = "";
-      });
-      save(); updateUI();
-    }
-
-    function toggleShift() { currentShift = currentShift === "Day" ? "Night" : "Day"; updateUI(); }
-
-    function generateReport() {
-      const today = getDate();
-      const se = entries.filter(e => e.date === today && e.shift === currentShift);
-      let html = `<h4>${currentShift} Shift – ${today}</h4><p>Supervisor: ${getSup() || "-"}</p><table><thead><tr><th>Line</th><th>Product</th><th>Code</th><th>Operator</th><th>Reels</th><th>Tonnage</th><th>Pallets</th><th>Cases</th><th>Issues</th></tr></thead><tbody>`;
-      for (let i = 1; i <= 4; i++) {
-        const le = se.filter(e => e.line === i);
-        html += `<tr><td>${i}</td><td>${[...new Set(le.map(e=>e.product).filter(Boolean))].join(", ")||"-"}</td><td>${[...new Set(le.map(e=>e.productcode).filter(Boolean))].join(", ")||"-"}</td><td>${[...new Set(le.map(e=>e.operator))].join(", ")||"-"}</td><td>${le.filter(e=>e.reel).map(e=>e.reel).join(", ")||"-"}</td><td>${le.reduce((s,e)=>s+(parseFloat(e.tonnage)||0),0).toFixed(2)}</td><td>${le.reduce((s,e)=>s+(parseInt(e.pallets)||0),0)}</td><td>${le.reduce((s,e)=>s+(parseInt(e.cases)||0),0)}</td><td>${le.filter(e=>e.issue).map(e=>e.issue).join("; ")||"-"}</td></tr>`;
-      }
-      html += "</tbody></table>";
-      document.getElementById("reportArea").innerHTML = html;
-      document.getElementById("approvalBox").style.display = "block";
-    }
-
-    function approveReport() {
-      const name = document.getElementById("approveName").value.trim() || getSup();
-      if (!name) return alert("Enter supervisor name");
-      approved[key()] = { name, time: new Date().toLocaleString() };
-      save();
-      document.getElementById("approvalStatus").textContent = `Approved by ${name}`;
-    }
-
-    function getReportData() {
-      const today = getDate();
-      const se = entries.filter(e => e.date === today && e.shift === currentShift);
-      const rows = [];
-      for (let i = 1; i <= 4; i++) {
-        const le = se.filter(e => e.line === i);
-        rows.push({
-          Line: i,
-          Product: [...new Set(le.map(e=>e.product).filter(Boolean))].join(", ") || "-",
-          ProductCode: [...new Set(le.map(e=>e.productcode).filter(Boolean))].join(", ") || "-",
-          Operator: [...new Set(le.map(e=>e.operator))].join(", ") || "-",
-          Reels: le.filter(e=>e.reel).map(e=>e.reel).join(", ") || "-",
-          Tonnage: le.reduce((s,e)=>s+(parseFloat(e.tonnage)||0),0).toFixed(2),
-          Pallets: le.reduce((s,e)=>s+(parseInt(e.pallets)||0),0),
-          Cases: le.reduce((s,e)=>s+(parseInt(e.cases)||0),0),
-          Issues: le.filter(e=>e.issue).map(e=>e.issue).join("; ") || "-",
-          ConsumedDate: today,
-          Shift: currentShift
-        });
-      }
-      return rows;
-    }
-
-    function exportExcel() {
-      const data = getReportData();
-      const ws = XLSX.utils.json_to_sheet(data);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "Shift Report");
-      XLSX.writeFile(wb, `ITC_${getDate()}_${currentShift}.xlsx`);
-    }
-
-    function exportPDF() {
-      const { jsPDF } = window.jspdf;
-      const doc = new jsPDF();
-      doc.text(`ITC Production – ${currentShift} Shift`, 14, 16);
-      doc.text(`Date: ${getDate()} | Supervisor: ${getSup()||"-"}`, 14, 24);
-      const data = getReportData();
-      doc.autoTable({
-        startY: 30,
-        head: [["Line","Product","Code","Operator","Reels","Tonnage","Pallets","Cases","Issues"]],
-        body: data.map(r => [r.Line, r.Product, r.ProductCode, r.Operator, r.Reels, r.Tonnage, r.Pallets, r.Cases, r.Issues])
-      });
-      doc.save(`ITC_${getDate()}_${currentShift}.pdf`);
-    }
-
-    updateUI();
-  </script>
-</body>
-</html>
