@@ -4,70 +4,393 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ITC Production</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
   <style>
-    body { font-family: Arial, sans-serif; background: #0a1628; color: white; margin: 0; }
-    .login { position: fixed; inset: 0; background: #0a1628; display: flex; align-items: center; justify-content: center; }
-    .box { background: #1b314d; padding: 40px; border-radius: 12px; width: 320px; }
-    .box h1 { text-align: center; margin-bottom: 20px; }
-    .box input { width: 100%; padding: 12px; margin-bottom: 12px; border-radius: 6px; border: 1px solid #334155; background: #0a1628; color: white; box-sizing: border-box; }
-    .box button { width: 100%; padding: 12px; background: #1d4ed8; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; }
-    #app { display: none; padding: 20px; }
-    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-    .lines { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
-    .card { background: #1b314d; padding: 16px; border-radius: 12px; }
-    .card input { width: 100%; padding: 8px; margin: 6px 0; border-radius: 6px; border: 1px solid #334155; background: #0a1628; color: white; box-sizing: border-box; }
-    .card button { width: 100%; padding: 10px; background: #1d4ed8; color: white; border: none; border-radius: 6px; margin-top: 6px; cursor: pointer; }
+    :root { --navy:#0a1628; --navy-light:#12263f; --card:#1b314d; --accent:#1d4ed8; --accent-light:#3b82f6; --success:#059669; --text:#f1f5f9; --muted:#94a3b8; --border:#334155; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:'Inter',system-ui,sans-serif; background:var(--navy); color:var(--text); }
+    .login-screen { position:fixed; inset:0; background:var(--navy); display:flex; align-items:center; justify-content:center; z-index:1000; }
+    .login-box { background:var(--card); padding:40px; border-radius:16px; width:100%; max-width:400px; border:1px solid var(--border); }
+    .login-box h1 { text-align:center; margin-bottom:8px; }
+    .login-box p { text-align:center; color:var(--muted); margin-bottom:24px; font-size:14px; }
+    .login-box input { width:100%; padding:12px; margin-bottom:12px; border-radius:8px; border:1px solid var(--border); background:var(--navy); color:white; }
+    .login-box button { width:100%; }
+    .header { background:var(--navy-light); padding:16px 24px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); flex-wrap:wrap; gap:12px; }
+    .logo { font-size:20px; font-weight:700; }
+    .logo span { color:var(--accent-light); }
+    .controls { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+    .controls input, .controls select { padding:8px 12px; border-radius:8px; border:1px solid var(--border); background:var(--navy); color:white; }
+    .shift-badge { background:var(--accent); padding:6px 14px; border-radius:20px; font-size:13px; font-weight:600; }
+    .btn { background:var(--accent); color:white; border:none; padding:10px 16px; border-radius:8px; cursor:pointer; font-weight:600; }
+    .btn:hover { background:var(--accent-light); }
+    .btn-success { background:var(--success); }
+    .btn-secondary { background:#475569; }
+    .container { padding:24px; max-width:1600px; margin:0 auto; }
+    .stock-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:24px; }
+    .stock-card { background:var(--card); border-radius:12px; padding:16px; border:1px solid var(--border); max-height:200px; overflow-y:auto; }
+    .stock-card h3 { font-size:15px; margin-bottom:8px; color:var(--accent-light); }
+    .lines-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:24px; }
+    .line-card { background:var(--card); border-radius:16px; padding:18px; border:1px solid var(--border); }
+    .line-card h2 { font-size:16px; margin-bottom:12px; color:var(--accent-light); }
+    .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-bottom:12px; }
+    .stat { text-align:center; }
+    .stat-label { font-size:10px; color:var(--muted); }
+    .stat-value { font-size:18px; font-weight:700; }
+    .scan-box input, .scan-box select { width:100%; padding:9px; border-radius:8px; border:1px solid var(--border); background:var(--navy); color:white; margin-bottom:6px; font-size:13px; }
+    .scan-box .btn { width:100%; margin-bottom:4px; padding:8px; }
+    .section { background:var(--card); border-radius:16px; padding:20px; margin-bottom:20px; border:1px solid var(--border); }
+    .section h3 { margin-bottom:12px; }
+    table { width:100%; border-collapse:collapse; font-size:13px; }
+    th, td { padding:8px; text-align:left; border-bottom:1px solid var(--border); }
+    th { color:var(--muted); font-size:11px; text-transform:uppercase; }
+    .approval-box { margin-top:12px; padding:12px; background:rgba(0,0,0,0.2); border-radius:8px; }
+    @media (max-width:1200px) { .lines-grid { grid-template-columns:repeat(2,1fr); } }
+    @media (max-width:700px) { .lines-grid, .stock-grid { grid-template-columns:1fr; } }
   </style>
 </head>
 <body>
-  <div id="login" class="login">
-    <div class="box">
-      <h1>ITC Production</h1>
-      <input id="user" placeholder="Username" value="admin">
-      <input id="pass" type="password" placeholder="Password" value="admin2026">
-      <button onclick="login()">Sign In</button>
-      <p id="err" style="color:#ef4444; font-size:14px; margin-top:10px;"></p>
+  <div id="loginScreen" class="login-screen">
+    <div class="login-box">
+      <h1>ITC <span style="color:#3b82f6">Production</span></h1>
+      <p>Sign in to continue</p>
+      <input type="text" id="loginUser" placeholder="Username">
+      <input type="password" id="loginPass" placeholder="Password">
+      <button class="btn" onclick="doLogin()">Sign In</button>
+      <p id="loginError" style="color:#ef4444; margin-top:12px; font-size:13px;"></p>
     </div>
   </div>
 
-  <div id="app">
+  <div id="mainApp" style="display:none;">
     <div class="header">
-      <h2>ITC Production</h2>
-      <button onclick="logout()" style="background:#475569; color:white; border:none; padding:8px 16px; border-radius:6px; cursor:pointer;">Logout</button>
+      <div class="logo">ITC <span>Production</span></div>
+      <div class="controls">
+        <input type="text" id="operatorName" placeholder="Operator Name">
+        <input type="text" id="supervisorName" placeholder="Supervisor Name">
+        <input type="date" id="prodDate">
+        <span class="shift-badge" id="currentShift">Day Shift</span>
+        <button class="btn" onclick="toggleShift()">Switch Shift</button>
+        <button class="btn btn-secondary" onclick="logout()">Logout</button>
+      </div>
     </div>
-    <div class="lines">
-      <div class="card"><h3>Line 1</h3><input id="l1reel" placeholder="Reel Code"><button onclick="scan(1)">Scan Reel</button></div>
-      <div class="card"><h3>Line 2</h3><input id="l2reel" placeholder="Reel Code"><button onclick="scan(2)">Scan Reel</button></div>
-      <div class="card"><h3>Line 3</h3><input id="l3reel" placeholder="Reel Code"><button onclick="scan(3)">Scan Reel</button></div>
-      <div class="card"><h3>Line 4</h3><input id="l4reel" placeholder="Reel Code"><button onclick="scan(4)">Scan Reel</button></div>
+
+    <div class="container">
+      <div class="stock-grid">
+        <div class="stock-card"><h3>Alfa</h3><div id="stock-alfa">Loading...</div></div>
+        <div class="stock-card"><h3>Wittion Mill</h3><div id="stock-wittion">Loading...</div></div>
+        <div class="stock-card"><h3>Jenkins</h3><div id="stock-jenkins">Loading...</div></div>
+      </div>
+
+      <div class="lines-grid">
+        <div class="line-card">
+          <h2>Line 1</h2>
+          <div class="stats">
+            <div class="stat"><div class="stat-label">Reels</div><div class="stat-value" id="l1-reels">0</div></div>
+            <div class="stat"><div class="stat-label">Tonnage</div><div class="stat-value" id="l1-tonnage">0.00</div></div>
+            <div class="stat"><div class="stat-label">Pallets</div><div class="stat-value" id="l1-pallets">0</div></div>
+            <div class="stat"><div class="stat-label">Cases</div><div class="stat-value" id="l1-cases">0</div></div>
+          </div>
+          <div class="scan-box">
+            <select id="l1-product"><option value="">Product Type</option><option>Toilet Rolls</option><option>Kitchen Towels</option><option>Facial Tissues</option><option>Napkins</option><option>Industrial</option></select>
+            <input type="text" id="l1-productcode" placeholder="Product Code">
+            <input type="text" id="l1-scan" placeholder="Scan / Enter Reel Code" onkeypress="if(event.key==='Enter') scanReel(1)">
+            <input type="number" id="l1-tonnage-in" placeholder="Tonnage used (t)" step="0.01">
+            <input type="number" id="l1-pallets-in" placeholder="Pallets made">
+            <input type="number" id="l1-cases-in" placeholder="Cases made">
+            <input type="text" id="l1-issue" placeholder="Issue / Downtime">
+            <input type="file" id="l1-photo" accept="image/*">
+            <button class="btn" onclick="recordProduction(1)">Record</button>
+          </div>
+        </div>
+        <div class="line-card">
+          <h2>Line 2</h2>
+          <div class="stats">
+            <div class="stat"><div class="stat-label">Reels</div><div class="stat-value" id="l2-reels">0</div></div>
+            <div class="stat"><div class="stat-label">Tonnage</div><div class="stat-value" id="l2-tonnage">0.00</div></div>
+            <div class="stat"><div class="stat-label">Pallets</div><div class="stat-value" id="l2-pallets">0</div></div>
+            <div class="stat"><div class="stat-label">Cases</div><div class="stat-value" id="l2-cases">0</div></div>
+          </div>
+          <div class="scan-box">
+            <select id="l2-product"><option value="">Product Type</option><option>Toilet Rolls</option><option>Kitchen Towels</option><option>Facial Tissues</option><option>Napkins</option><option>Industrial</option></select>
+            <input type="text" id="l2-productcode" placeholder="Product Code">
+            <input type="text" id="l2-scan" placeholder="Scan / Enter Reel Code" onkeypress="if(event.key==='Enter') scanReel(2)">
+            <input type="number" id="l2-tonnage-in" placeholder="Tonnage used (t)" step="0.01">
+            <input type="number" id="l2-pallets-in" placeholder="Pallets made">
+            <input type="number" id="l2-cases-in" placeholder="Cases made">
+            <input type="text" id="l2-issue" placeholder="Issue / Downtime">
+            <input type="file" id="l2-photo" accept="image/*">
+            <button class="btn" onclick="recordProduction(2)">Record</button>
+          </div>
+        </div>
+        <div class="line-card">
+          <h2>Line 3</h2>
+          <div class="stats">
+            <div class="stat"><div class="stat-label">Reels</div><div class="stat-value" id="l3-reels">0</div></div>
+            <div class="stat"><div class="stat-label">Tonnage</div><div class="stat-value" id="l3-tonnage">0.00</div></div>
+            <div class="stat"><div class="stat-label">Pallets</div><div class="stat-value" id="l3-pallets">0</div></div>
+            <div class="stat"><div class="stat-label">Cases</div><div class="stat-value" id="l3-cases">0</div></div>
+          </div>
+          <div class="scan-box">
+            <select id="l3-product"><option value="">Product Type</option><option>Toilet Rolls</option><option>Kitchen Towels</option><option>Facial Tissues</option><option>Napkins</option><option>Industrial</option></select>
+            <input type="text" id="l3-productcode" placeholder="Product Code">
+            <input type="text" id="l3-scan" placeholder="Scan / Enter Reel Code" onkeypress="if(event.key==='Enter') scanReel(3)">
+            <input type="number" id="l3-tonnage-in" placeholder="Tonnage used (t)" step="0.01">
+            <input type="number" id="l3-pallets-in" placeholder="Pallets made">
+            <input type="number" id="l3-cases-in" placeholder="Cases made">
+            <input type="text" id="l3-issue" placeholder="Issue / Downtime">
+            <input type="file" id="l3-photo" accept="image/*">
+            <button class="btn" onclick="recordProduction(3)">Record</button>
+          </div>
+        </div>
+        <div class="line-card">
+          <h2>Line 4</h2>
+          <div class="stats">
+            <div class="stat"><div class="stat-label">Reels</div><div class="stat-value" id="l4-reels">0</div></div>
+            <div class="stat"><div class="stat-label">Tonnage</div><div class="stat-value" id="l4-tonnage">0.00</div></div>
+            <div class="stat"><div class="stat-label">Pallets</div><div class="stat-value" id="l4-pallets">0</div></div>
+            <div class="stat"><div class="stat-label">Cases</div><div class="stat-value" id="l4-cases">0</div></div>
+          </div>
+          <div class="scan-box">
+            <select id="l4-product"><option value="">Product Type</option><option>Toilet Rolls</option><option>Kitchen Towels</option><option>Facial Tissues</option><option>Napkins</option><option>Industrial</option></select>
+            <input type="text" id="l4-productcode" placeholder="Product Code">
+            <input type="text" id="l4-scan" placeholder="Scan / Enter Reel Code" onkeypress="if(event.key==='Enter') scanReel(4)">
+            <input type="number" id="l4-tonnage-in" placeholder="Tonnage used (t)" step="0.01">
+            <input type="number" id="l4-pallets-in" placeholder="Pallets made">
+            <input type="number" id="l4-cases-in" placeholder="Cases made">
+            <input type="text" id="l4-issue" placeholder="Issue / Downtime">
+            <input type="file" id="l4-photo" accept="image/*">
+            <button class="btn" onclick="recordProduction(4)">Record</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>Shift Report</h3>
+        <button class="btn btn-success" onclick="generateReport()">Generate Report</button>
+        <button class="btn btn-secondary" onclick="exportExcel()">Export Excel</button>
+        <button class="btn btn-secondary" onclick="exportPDF()">Export PDF</button>
+        <div id="reportArea" style="margin-top:14px;"></div>
+        <div class="approval-box" id="approvalBox" style="display:none;">
+          <strong>Supervisor Approval</strong><br>
+          <input type="text" id="approveName" placeholder="Supervisor name" style="margin:8px 0; width:200px;">
+          <button class="btn" onclick="approveReport()">Approve</button>
+          <div id="approvalStatus" style="margin-top:6px; color:var(--success);"></div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h3>Recent Entries</h3>
+        <table id="entriesTable">
+          <thead><tr><th>Time</th><th>Line</th><th>Product</th><th>Code</th><th>Operator</th><th>Reel</th><th>Tonnage</th><th>Pallets</th><th>Cases</th><th>Issue</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
     </div>
-    <div id="log" style="margin-top:20px; background:#1b314d; padding:16px; border-radius:12px;"></div>
   </div>
 
   <script>
-    const users = { admin: "admin2026", day1: "dayshift1", day2: "dayshift2", night1: "nightshift1", night2: "nightshift2" };
-    function login() {
-      const u = document.getElementById("user").value.trim();
-      const p = document.getElementById("pass").value;
-      if (users[u] === p) {
-        document.getElementById("login").style.display = "none";
-        document.getElementById("app").style.display = "block";
-        document.getElementById("err").textContent = "";
+    const POWER_AUTOMATE_URL = "https://defaultd7490ed6b9e94340bd3e8b24fb944d.c2.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/06/workflows/a061647f897a4abc9174b02f2e0e60bb/triggers/manual/paths/invoke?api-version=1";
+    const STOCK_URL = "https://defaultd7490ed6b9e94340bd3e8b24fb944d.c2.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/30/workflows/e54c74cd337c4190bba15d9e6eb05d11/triggers/manual/paths/invoke?api-version=1";
+    const USERS = {
+      "admin": "admin2026",
+      "day1": "dayshift1",
+      "day2": "dayshift2",
+      "night1": "nightshift1",
+      "night2": "nightshift2"
+    };
+    let currentShift = "Day";
+    let entries = JSON.parse(localStorage.getItem("itcEntries") || "[]");
+    let approved = JSON.parse(localStorage.getItem("itcApproved") || "{}");
+
+    document.getElementById("prodDate").valueAsDate = new Date();
+
+    function doLogin() {
+      const u = document.getElementById("loginUser").value.trim();
+      const p = document.getElementById("loginPass").value;
+      if (USERS[u] && USERS[u] === p) {
+        document.getElementById("loginScreen").style.display = "none";
+        document.getElementById("mainApp").style.display = "block";
+        localStorage.setItem("itcUser", u);
+        loadStock();
+        updateUI();
       } else {
-        document.getElementById("err").textContent = "Wrong username or password";
+        document.getElementById("loginError").textContent = "Invalid username or password";
       }
     }
     function logout() {
-      document.getElementById("app").style.display = "none";
-      document.getElementById("login").style.display = "flex";
+      localStorage.removeItem("itcUser");
+      location.reload();
     }
-    function scan(line) {
-      const code = document.getElementById("l" + line + "reel").value.trim();
+    if (localStorage.getItem("itcUser")) {
+      document.getElementById("loginScreen").style.display = "none";
+      document.getElementById("mainApp").style.display = "block";
+      loadStock();
+    }
+
+    function save() { localStorage.setItem("itcEntries", JSON.stringify(entries)); localStorage.setItem("itcApproved", JSON.stringify(approved)); }
+    function getOp() { return document.getElementById("operatorName").value.trim() || "Unknown"; }
+    function getSup() { return document.getElementById("supervisorName").value.trim() || ""; }
+    function getDate() { return document.getElementById("prodDate").value; }
+    function key() { return getDate() + "-" + currentShift; }
+
+    async function loadStock() {
+      try {
+        const res = await fetch(STOCK_URL, { method: "POST" });
+        const data = await res.json();
+        const rows = data.value || data || [];
+        const stock = { Alfa: [], Wittion: [], Jenkins: [] };
+        rows.forEach(r => {
+          const wh = (r.Warehouse || r.warehouse || "").toString().trim();
+          const code = r.ReelCode || r.reelcode || "";
+          const status = (r.Status || r.status || "").toString().toLowerCase();
+          if (code && !status.includes("used")) {
+            if (wh.toLowerCase().includes("alfa")) stock.Alfa.push(code);
+            else if (wh.toLowerCase().includes("wittion")) stock.Wittion.push(code);
+            else if (wh.toLowerCase().includes("jenkins")) stock.Jenkins.push(code);
+          }
+        });
+        document.getElementById("stock-alfa").innerHTML = stock.Alfa.length ? stock.Alfa.map(c => `<div>${c}</div>`).join("") : "No available reels";
+        document.getElementById("stock-wittion").innerHTML = stock.Wittion.length ? stock.Wittion.map(c => `<div>${c}</div>`).join("") : "No available reels";
+        document.getElementById("stock-jenkins").innerHTML = stock.Jenkins.length ? stock.Jenkins.map(c => `<div>${c}</div>`).join("") : "No available reels";
+      } catch (e) {
+        document.getElementById("stock-alfa").textContent = "Stock load failed";
+      }
+    }
+
+    function updateUI() {
+      const today = getDate();
+      const se = entries.filter(e => e.date === today && e.shift === currentShift);
+      for (let i = 1; i <= 4; i++) {
+        const le = se.filter(e => e.line === i);
+        const elR = document.getElementById(`l${i}-reels`);
+        if (elR) elR.textContent = le.filter(e => e.reel).length;
+        const elT = document.getElementById(`l${i}-tonnage`);
+        if (elT) elT.textContent = le.reduce((s,e) => s + (parseFloat(e.tonnage)||0), 0).toFixed(2);
+        const elP = document.getElementById(`l${i}-pallets`);
+        if (elP) elP.textContent = le.reduce((s,e) => s + (parseInt(e.pallets)||0), 0);
+        const elC = document.getElementById(`l${i}-cases`);
+        if (elC) elC.textContent = le.reduce((s,e) => s + (parseInt(e.cases)||0), 0);
+      }
+      const tbody = document.querySelector("#entriesTable tbody");
+      if (tbody) tbody.innerHTML = se.slice(-20).reverse().map(e => `
+        <tr><td>${e.time}</td><td>${e.line}</td><td>${e.product||"-"}</td><td>${e.productcode||"-"}</td><td>${e.operator}</td><td>${e.reel||"-"}</td><td>${e.tonnage||0}</td><td>${e.pallets||0}</td><td>${e.cases||0}</td><td>${e.issue||"-"}</td></tr>
+      `).join("");
+      document.getElementById("currentShift").textContent = currentShift + " Shift";
+    }
+
+    async function scanReel(line) {
+      const code = document.getElementById(`l${line}-scan`).value.trim();
       if (!code) return alert("Enter reel code");
-      const log = document.getElementById("log");
-      log.innerHTML = `<div>Line ${line} scanned: <strong>${code}</strong> at ${new Date().toLocaleTimeString()}</div>` + log.innerHTML;
-      document.getElementById("l" + line + "reel").value = "";
+      const entry = {
+        time: new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}),
+        date: getDate(), shift: currentShift, line, operator: getOp(), supervisor: getSup(),
+        product: document.getElementById(`l${line}-product`).value,
+        productcode: document.getElementById(`l${line}-productcode`).value.trim(),
+        reel: code, tonnage:0, pallets:0, cases:0, issue:""
+      };
+      entries.push(entry);
+      document.getElementById(`l${line}-scan`).value = "";
+      save(); updateUI();
+      try {
+        await fetch(POWER_AUTOMATE_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ date: entry.date, shift: entry.shift, line: entry.line, code: entry.reel, operator: entry.operator })
+        });
+        setTimeout(loadStock, 2000);
+      } catch (e) {}
     }
+
+    function recordProduction(line) {
+      const tonnage = parseFloat(document.getElementById(`l${line}-tonnage-in`).value) || 0;
+      const pallets = parseInt(document.getElementById(`l${line}-pallets-in`).value) || 0;
+      const cases = parseInt(document.getElementById(`l${line}-cases-in`).value) || 0;
+      const issue = document.getElementById(`l${line}-issue`).value.trim();
+      if (!tonnage && !pallets && !cases && !issue) return alert("Enter at least one value");
+      entries.push({
+        time: new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}),
+        date: getDate(), shift: currentShift, line, operator: getOp(), supervisor: getSup(),
+        product: document.getElementById(`l${line}-product`).value,
+        productcode: document.getElementById(`l${line}-productcode`).value.trim(),
+        reel: "", tonnage, pallets, cases, issue
+      });
+      ["tonnage-in","pallets-in","cases-in","issue","productcode"].forEach(id => {
+        const el = document.getElementById(`l${line}-${id}`); if (el) el.value = "";
+      });
+      save(); updateUI();
+    }
+
+    function toggleShift() { currentShift = currentShift === "Day" ? "Night" : "Day"; updateUI(); }
+
+    function generateReport() {
+      const today = getDate();
+      const se = entries.filter(e => e.date === today && e.shift === currentShift);
+      let html = `<h4>${currentShift} Shift – ${today}</h4><p>Supervisor: ${getSup() || "-"}</p><table><thead><tr><th>Line</th><th>Product</th><th>Code</th><th>Operator</th><th>Reels</th><th>Tonnage</th><th>Pallets</th><th>Cases</th><th>Issues</th></tr></thead><tbody>`;
+      for (let i = 1; i <= 4; i++) {
+        const le = se.filter(e => e.line === i);
+        html += `<tr><td>${i}</td><td>${[...new Set(le.map(e=>e.product).filter(Boolean))].join(", ")||"-"}</td><td>${[...new Set(le.map(e=>e.productcode).filter(Boolean))].join(", ")||"-"}</td><td>${[...new Set(le.map(e=>e.operator))].join(", ")||"-"}</td><td>${le.filter(e=>e.reel).map(e=>e.reel).join(", ")||"-"}</td><td>${le.reduce((s,e)=>s+(parseFloat(e.tonnage)||0),0).toFixed(2)}</td><td>${le.reduce((s,e)=>s+(parseInt(e.pallets)||0),0)}</td><td>${le.reduce((s,e)=>s+(parseInt(e.cases)||0),0)}</td><td>${le.filter(e=>e.issue).map(e=>e.issue).join("; ")||"-"}</td></tr>`;
+      }
+      html += "</tbody></table>";
+      document.getElementById("reportArea").innerHTML = html;
+      document.getElementById("approvalBox").style.display = "block";
+    }
+
+    function approveReport() {
+      const name = document.getElementById("approveName").value.trim() || getSup();
+      if (!name) return alert("Enter supervisor name");
+      approved[key()] = { name, time: new Date().toLocaleString() };
+      save();
+      document.getElementById("approvalStatus").textContent = `Approved by ${name}`;
+    }
+
+    function getReportData() {
+      const today = getDate();
+      const se = entries.filter(e => e.date === today && e.shift === currentShift);
+      const rows = [];
+      for (let i = 1; i <= 4; i++) {
+        const le = se.filter(e => e.line === i);
+        rows.push({
+          Line: i,
+          Product: [...new Set(le.map(e=>e.product).filter(Boolean))].join(", ") || "-",
+          ProductCode: [...new Set(le.map(e=>e.productcode).filter(Boolean))].join(", ") || "-",
+          Operator: [...new Set(le.map(e=>e.operator))].join(", ") || "-",
+          Reels: le.filter(e=>e.reel).map(e=>e.reel).join(", ") || "-",
+          Tonnage: le.reduce((s,e)=>s+(parseFloat(e.tonnage)||0),0).toFixed(2),
+          Pallets: le.reduce((s,e)=>s+(parseInt(e.pallets)||0),0),
+          Cases: le.reduce((s,e)=>s+(parseInt(e.cases)||0),0),
+          Issues: le.filter(e=>e.issue).map(e=>e.issue).join("; ") || "-",
+          ConsumedDate: today,
+          Shift: currentShift
+        });
+      }
+      return rows;
+    }
+
+    function exportExcel() {
+      const data = getReportData();
+      const ws = XLSX.utils.json_to_sheet(data);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Shift Report");
+      XLSX.writeFile(wb, `ITC_${getDate()}_${currentShift}.xlsx`);
+    }
+
+    function exportPDF() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      doc.text(`ITC Production – ${currentShift} Shift`, 14, 16);
+      doc.text(`Date: ${getDate()} | Supervisor: ${getSup()||"-"}`, 14, 24);
+      const data = getReportData();
+      doc.autoTable({
+        startY: 30,
+        head: [["Line","Product","Code","Operator","Reels","Tonnage","Pallets","Cases","Issues"]],
+        body: data.map(r => [r.Line, r.Product, r.ProductCode, r.Operator, r.Reels, r.Tonnage, r.Pallets, r.Cases, r.Issues])
+      });
+      doc.save(`ITC_${getDate()}_${currentShift}.pdf`);
+    }
+
+    updateUI();
   </script>
 </body>
 </html>
