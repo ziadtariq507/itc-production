@@ -191,6 +191,7 @@
   </div>
 
   <script>
+    const POWER_AUTOMATE_URL = "https://defaultd7490ed6b9e94340bd3e8b24fb944d.c2.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/06/workflows/a061647f897a4abc9174b02f2e0e60bb/triggers/manual/paths/invoke?api-version=1";
     const USERS = {
       "admin": "admin2026",
       "day1": "dayshift1",
@@ -248,18 +249,35 @@
       document.getElementById("approvalStatus").textContent = ap ? `Approved by ${ap.name}` : "";
     }
 
-    function scanReel(line) {
+    async function scanReel(line) {
       const code = document.getElementById(`l${line}-scan`).value.trim();
       if (!code) return alert("Enter reel code");
-      entries.push({
+      const entry = {
         time: new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}),
         date: getDate(), shift: currentShift, line, operator: getOp(), supervisor: getSup(),
         product: document.getElementById(`l${line}-product`).value,
         productcode: document.getElementById(`l${line}-productcode`).value.trim(),
         reel: code, tonnage:0, pallets:0, cases:0, issue:""
-      });
+      };
+      entries.push(entry);
       document.getElementById(`l${line}-scan`).value = "";
       save(); updateUI();
+
+      try {
+        await fetch(POWER_AUTOMATE_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            date: entry.date,
+            shift: entry.shift,
+            line: entry.line,
+            code: entry.reel,
+            operator: entry.operator
+          })
+        });
+      } catch (e) {
+        console.log("Power Automate update failed", e);
+      }
     }
 
     function recordProduction(line) {
