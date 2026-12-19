@@ -272,11 +272,12 @@
           const warehouse = (cols[13] || "").trim();
           const status = (cols[14] || "").toLowerCase();
           const qty = parseInt(cols[15]) || 1;
-          if (!code || status.includes("used") || status.includes("consumed")) return;
+          if (!code) return;
+          if (status && (status.includes("used") || status.includes("consumed"))) return;
           let target = null;
           if (warehouse.toLowerCase().includes("alfa")) target = stock.Alfa;
-          else if (warehouse.toLowerCase().includes("wittion")) target = stock.Wittion;
-          else if (warehouse.toLowerCase().includes("jenkins")) target = stock.Jenkins;
+          else if (warehouse.toLowerCase().includes("witt")) target = stock.Wittion;
+          else if (warehouse.toLowerCase().includes("jenk")) target = stock.Jenkins;
           if (target) {
             const existing = target.find(x => x.code === code);
             if (existing) existing.qty += qty;
@@ -295,7 +296,8 @@
         render("stock-jenkins", stock.Jenkins);
       } catch (e) {
         console.log(e);
-        document.getElementById("stock-alfa").querySelector("tbody").innerHTML = `<tr><td colspan="5">Could not load stock</td></tr>`;
+        const tbody = document.querySelector("#stock-alfa tbody");
+        if (tbody) tbody.innerHTML = `<tr><td colspan="5">Could not load stock</td></tr>`;
       }
     }
 
