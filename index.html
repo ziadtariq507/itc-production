@@ -30,7 +30,7 @@
     .btn-secondary { background:#475569; }
     .container { padding:24px; max-width:1600px; margin:0 auto; }
     .stock-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:24px; }
-    .stock-card { background:var(--card); border-radius:12px; padding:16px; border:1px solid var(--border); max-height:200px; overflow-y:auto; }
+    .stock-card { background:var(--card); border-radius:12px; padding:16px; border:1px solid var(--border); max-height:220px; overflow-y:auto; }
     .stock-card h3 { font-size:15px; margin-bottom:8px; color:var(--accent-light); }
     .lines-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:24px; }
     .line-card { background:var(--card); border-radius:16px; padding:18px; border:1px solid var(--border); }
@@ -192,7 +192,8 @@
 
   <script>
     const POWER_AUTOMATE_URL = "https://defaultd7490ed6b9e94340bd3e8b24fb944d.c2.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/06/workflows/a061647f897a4abc9174b02f2e0e60bb/triggers/manual/paths/invoke?api-version=1";
-    const STOCK_URL = "https://defaultd7490ed6b9e94340bd3e8b24fb944d.c2.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/30/workflows/e54c74cd337c4190bba15d9e6eb05d11/triggers/manual/paths/invoke?api-version=1";
+    const SHEET_ID = "1Y3seocMaG2y-DH4kMvfbv_Ng_w_oimXGDcgDDS2YCTA";
+    const STOCK_CSV = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv`;
     const USERS = {
       "admin": "admin2026",
       "day1": "dayshift1",
@@ -237,25 +238,27 @@
 
     async function loadStock() {
       try {
-        const res = await fetch(STOCK_URL, { method: "POST" });
-        const data = await res.json();
-        const rows = data.value || data || [];
+        const res = await fetch(STOCK_CSV);
+        const text = await res.text();
+        const lines = text.trim().split("\n").slice(1);
         const stock = { Alfa: [], Wittion: [], Jenkins: [] };
-        rows.forEach(r => {
-          const wh = (r.Warehouse || r.warehouse || "").toString().trim();
-          const code = r.ReelCode || r.reelcode || "";
-          const status = (r.Status || r.status || "").toString().toLowerCase();
-          if (code && !status.includes("used")) {
-            if (wh.toLowerCase().includes("alfa")) stock.Alfa.push(code);
-            else if (wh.toLowerCase().includes("wittion")) stock.Wittion.push(code);
-            else if (wh.toLowerCase().includes("jenkins")) stock.Jenkins.push(code);
-          }
+        lines.forEach(line => {
+          const cols = line.split(",").map(c => c.trim().replace(/^"|"$/g, ""));
+          if (cols.length < 15) return;
+          const code = cols[3]; // ReelCode
+          const warehouse = cols[13] || ""; // Warehouse
+          const status = (cols[14] || "").toLowerCase(); // Status
+          if (!code || status.includes("used") || status.includes("consumed")) return;
+          if (warehouse.toLowerCase().includes("alfa")) stock.Alfa.push(code);
+          else if (warehouse.toLowerCase().includes("wittion")) stock.Wittion.push(code);
+          else if (warehouse.toLowerCase().includes("jenkins")) stock.Jenkins.push(code);
         });
         document.getElementById("stock-alfa").innerHTML = stock.Alfa.length ? stock.Alfa.map(c => `<div>${c}</div>`).join("") : "No available reels";
         document.getElementById("stock-wittion").innerHTML = stock.Wittion.length ? stock.Wittion.map(c => `<div>${c}</div>`).join("") : "No available reels";
         document.getElementById("stock-jenkins").innerHTML = stock.Jenkins.length ? stock.Jenkins.map(c => `<div>${c}</div>`).join("") : "No available reels";
       } catch (e) {
-        document.getElementById("stock-alfa").textContent = "Stock load failed";
+        console.log(e);
+        document.getElementById("stock-alfa").textContent = "Could not load stock";
       }
     }
 
@@ -300,7 +303,7 @@
           body: JSON.stringify({ date: entry.date, shift: entry.shift, line: entry.line, code: entry.reel, operator: entry.operator })
         });
         setTimeout(loadStock, 2000);
-      } catch (e) {}
+      } catch (e) { console.log(e); }
     }
 
     function recordProduction(line) {
