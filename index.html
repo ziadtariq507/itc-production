@@ -30,7 +30,7 @@
     .btn-secondary { background:#475569; }
     .container { padding:24px; max-width:1600px; margin:0 auto; }
     .stock-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:24px; }
-    .stock-card { background:var(--card); border-radius:12px; padding:16px; border:1px solid var(--border); max-height:220px; overflow-y:auto; }
+    .stock-card { background:var(--card); border-radius:12px; padding:16px; border:1px solid var(--border); max-height:250px; overflow-y:auto; }
     .stock-card h3 { font-size:15px; margin-bottom:8px; color:var(--accent-light); }
     .lines-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:24px; }
     .line-card { background:var(--card); border-radius:16px; padding:18px; border:1px solid var(--border); }
@@ -244,18 +244,28 @@
         const stock = { Alfa: [], Wittion: [], Jenkins: [] };
         lines.forEach(line => {
           const cols = line.split(",").map(c => c.trim().replace(/^"|"$/g, ""));
-          if (cols.length < 15) return;
-          const code = cols[3]; // ReelCode
-          const warehouse = cols[13] || ""; // Warehouse
-          const status = (cols[14] || "").toLowerCase(); // Status
+          if (cols.length < 16) return;
+          const code = cols[3];
+          const warehouse = (cols[13] || "").trim();
+          const status = (cols[14] || "").toLowerCase();
+          const qty = parseInt(cols[15]) || 1;
           if (!code || status.includes("used") || status.includes("consumed")) return;
-          if (warehouse.toLowerCase().includes("alfa")) stock.Alfa.push(code);
-          else if (warehouse.toLowerCase().includes("wittion")) stock.Wittion.push(code);
-          else if (warehouse.toLowerCase().includes("jenkins")) stock.Jenkins.push(code);
+          let target = null;
+          if (warehouse.toLowerCase().includes("alfa")) target = stock.Alfa;
+          else if (warehouse.toLowerCase().includes("wittion")) target = stock.Wittion;
+          else if (warehouse.toLowerCase().includes("jenkins")) target = stock.Jenkins;
+          if (target) {
+            const existing = target.find(x => x.code === code);
+            if (existing) existing.qty += qty;
+            else target.push({ code, qty });
+          }
         });
-        document.getElementById("stock-alfa").innerHTML = stock.Alfa.length ? stock.Alfa.map(c => `<div>${c}</div>`).join("") : "No available reels";
-        document.getElementById("stock-wittion").innerHTML = stock.Wittion.length ? stock.Wittion.map(c => `<div>${c}</div>`).join("") : "No available reels";
-        document.getElementById("stock-jenkins").innerHTML = stock.Jenkins.length ? stock.Jenkins.map(c => `<div>${c}</div>`).join("") : "No available reels";
+        function render(list) {
+          return list.length ? list.map(x => `<div>${x.code}: <strong>${x.qty}</strong></div>`).join("") : "No available reels";
+        }
+        document.getElementById("stock-alfa").innerHTML = render(stock.Alfa);
+        document.getElementById("stock-wittion").innerHTML = render(stock.Wittion);
+        document.getElementById("stock-jenkins").innerHTML = render(stock.Jenkins);
       } catch (e) {
         console.log(e);
         document.getElementById("stock-alfa").textContent = "Could not load stock";
