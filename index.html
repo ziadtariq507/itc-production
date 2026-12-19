@@ -30,8 +30,10 @@
     .btn-secondary { background:#475569; }
     .container { padding:24px; max-width:1600px; margin:0 auto; }
     .stock-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:24px; }
-    .stock-card { background:var(--card); border-radius:12px; padding:16px; border:1px solid var(--border); max-height:250px; overflow-y:auto; }
+    .stock-card { background:var(--card); border-radius:12px; padding:16px; border:1px solid var(--border); max-height:280px; overflow-y:auto; }
     .stock-card h3 { font-size:15px; margin-bottom:8px; color:var(--accent-light); }
+    .stock-card table { width:100%; font-size:12.5px; }
+    .stock-card th, .stock-card td { padding:6px 4px; text-align:left; }
     .lines-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:24px; }
     .line-card { background:var(--card); border-radius:16px; padding:18px; border:1px solid var(--border); }
     .line-card h2 { font-size:16px; margin-bottom:12px; color:var(--accent-light); }
@@ -78,9 +80,27 @@
 
     <div class="container">
       <div class="stock-grid">
-        <div class="stock-card"><h3>Alfa</h3><div id="stock-alfa">Loading...</div></div>
-        <div class="stock-card"><h3>Wittion Mill</h3><div id="stock-wittion">Loading...</div></div>
-        <div class="stock-card"><h3>Jenkins</h3><div id="stock-jenkins">Loading...</div></div>
+        <div class="stock-card">
+          <h3>Alfa</h3>
+          <table id="stock-alfa">
+            <thead><tr><th>Product Code</th><th>GSM</th><th>Ply</th><th>Type</th><th>Available Reels</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="stock-card">
+          <h3>Wittion Mill</h3>
+          <table id="stock-wittion">
+            <thead><tr><th>Product Code</th><th>GSM</th><th>Ply</th><th>Type</th><th>Available Reels</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="stock-card">
+          <h3>Jenkins</h3>
+          <table id="stock-jenkins">
+            <thead><tr><th>Product Code</th><th>GSM</th><th>Ply</th><th>Type</th><th>Available Reels</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
       </div>
 
       <div class="lines-grid">
@@ -246,6 +266,9 @@
           const cols = line.split(",").map(c => c.trim().replace(/^"|"$/g, ""));
           if (cols.length < 16) return;
           const code = cols[3];
+          const gsm = cols[6] || "";
+          const ply = cols[7] || "";
+          const type = cols[8] || "";
           const warehouse = (cols[13] || "").trim();
           const status = (cols[14] || "").toLowerCase();
           const qty = parseInt(cols[15]) || 1;
@@ -257,18 +280,22 @@
           if (target) {
             const existing = target.find(x => x.code === code);
             if (existing) existing.qty += qty;
-            else target.push({ code, qty });
+            else target.push({ code, gsm, ply, type, qty });
           }
         });
-        function render(list) {
-          return list.length ? list.map(x => `<div>${x.code}: <strong>${x.qty}</strong></div>`).join("") : "No available reels";
+        function render(id, list) {
+          const tbody = document.querySelector(`#${id} tbody`);
+          if (!tbody) return;
+          tbody.innerHTML = list.length
+            ? list.map(x => `<tr><td>${x.code}</td><td>${x.gsm||""}</td><td>${x.ply||""}</td><td>${x.type||""}</td><td><strong>${x.qty}</strong></td></tr>`).join("")
+            : `<tr><td colspan="5">No available reels</td></tr>`;
         }
-        document.getElementById("stock-alfa").innerHTML = render(stock.Alfa);
-        document.getElementById("stock-wittion").innerHTML = render(stock.Wittion);
-        document.getElementById("stock-jenkins").innerHTML = render(stock.Jenkins);
+        render("stock-alfa", stock.Alfa);
+        render("stock-wittion", stock.Wittion);
+        render("stock-jenkins", stock.Jenkins);
       } catch (e) {
         console.log(e);
-        document.getElementById("stock-alfa").textContent = "Could not load stock";
+        document.getElementById("stock-alfa").querySelector("tbody").innerHTML = `<tr><td colspan="5">Could not load stock</td></tr>`;
       }
     }
 
