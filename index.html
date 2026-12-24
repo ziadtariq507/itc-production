@@ -28,7 +28,11 @@
     .btn:hover { background:var(--accent-light); }
     .btn-success { background:var(--success); }
     .btn-secondary { background:#475569; }
-    .container { padding:24px; max-width:1600px; margin:0 auto; }
+    .sidebar { width: 220px; background: var(--navy-light); padding: 20px 0; border-right: 1px solid var(--border); min-height: 100vh; position: fixed; }
+    .sidebar a { display: block; padding: 12px 24px; color: var(--muted); text-decoration: none; font-weight: 500; }
+    .sidebar a:hover, .sidebar a.active { background: rgba(59,130,246,0.15); color: white; }
+    .main-content { margin-left: 220px; padding: 20px; }
+    .section-hidden { display: none; }
     .stock-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:24px; }
     .stock-card { background:var(--card); border-radius:12px; padding:16px; border:1px solid var(--border); max-height:300px; overflow-y:auto; }
     .stock-card h3 { font-size:15px; margin-bottom:8px; color:var(--accent-light); }
@@ -50,6 +54,7 @@
     th { color:var(--muted); font-size:11px; text-transform:uppercase; }
     .approval-box { margin-top:12px; padding:12px; background:rgba(0,0,0,0.2); border-radius:8px; }
     @media (max-width:1200px) { .lines-grid { grid-template-columns:repeat(2,1fr); } }
+    @media (max-width:800px) { .sidebar { width:100%; position:relative; } .main-content { margin-left:0; } }
     @media (max-width:700px) { .lines-grid, .stock-grid { grid-template-columns:1fr; } }
   </style>
 </head>
@@ -78,149 +83,170 @@
       </div>
     </div>
 
-    <div class="container">
-      <div class="stock-grid">
-        <div class="stock-card">
-          <h3>Alfa</h3>
-          <table id="stock-alfa"><thead><tr><th>Product Code</th><th>GSM</th><th>Ply</th><th>Type</th><th>Available Reels</th></tr></thead><tbody></tbody></table>
-        </div>
-        <div class="stock-card">
-          <h3>Wittion Mill</h3>
-          <table id="stock-wittion"><thead><tr><th>Product Code</th><th>GSM</th><th>Ply</th><th>Type</th><th>Available Reels</th></tr></thead><tbody></tbody></table>
-        </div>
-        <div class="stock-card">
-          <h3>Jenkins</h3>
-          <table id="stock-jenkins"><thead><tr><th>Product Code</th><th>GSM</th><th>Ply</th><th>Type</th><th>Available Reels</th></tr></thead><tbody></tbody></table>
-        </div>
-      </div>
+    <div class="sidebar">
+      <div style="padding:0 24px 20px; font-size:18px; font-weight:700;">ITC Production</div>
+      <a href="#" onclick="showSection('dashboard')" class="active" id="nav-dashboard">Dashboard</a>
+      <a href="#" onclick="showSection('goods')" id="nav-goods">Goods In</a>
+      <a href="#" onclick="showSection('production')" id="nav-production">Production</a>
+      <a href="#" onclick="showSection('reports')" id="nav-reports">Reports</a>
+    </div>
 
-      <div class="section" id="goodsInSection">
-        <h3>Goods In – Add New Reels</h3>
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:10px; margin-bottom:12px;">
-          <input type="text" id="gi-po" placeholder="PO Number">
-          <input type="text" id="gi-supplier" placeholder="Supplier">
-          <input type="text" id="gi-code" placeholder="Product Code (ReelCode)">
-          <input type="number" id="gi-gsm" placeholder="GSM" step="0.1">
-          <input type="number" id="gi-ply" placeholder="Ply">
-          <input type="text" id="gi-type" placeholder="Type">
-          <input type="number" id="gi-weight" placeholder="Weight (kg)" step="0.01">
-          <input type="number" id="gi-price" placeholder="Price per ton" step="0.01">
-          <select id="gi-warehouse">
-            <option value="">Warehouse</option>
-            <option value="Alfa">Alfa</option>
-            <option value="Wittion">Wittion Mill</option>
-            <option value="Jenkins">Jenkins</option>
-          </select>
-          <input type="number" id="gi-qty" placeholder="Quantity" value="1">
-          <input type="date" id="gi-received">
-        </div>
-        <button class="btn btn-success" onclick="addGoodsIn()">Add Reel to Stock</button>
-        <p id="gi-message" style="margin-top:8px; font-size:13px;"></p>
-      </div>
-
-      <div class="lines-grid">
-        <div class="line-card">
-          <h2>Line 1</h2>
-          <div class="stats">
-            <div class="stat"><div class="stat-label">Reels</div><div class="stat-value" id="l1-reels">0</div></div>
-            <div class="stat"><div class="stat-label">Tonnage</div><div class="stat-value" id="l1-tonnage">0.00</div></div>
-            <div class="stat"><div class="stat-label">Pallets</div><div class="stat-value" id="l1-pallets">0</div></div>
-            <div class="stat"><div class="stat-label">Cases</div><div class="stat-value" id="l1-cases">0</div></div>
+    <div class="main-content">
+      <div id="section-dashboard">
+        <div class="stock-grid">
+          <div class="stock-card">
+            <h3>Alfa</h3>
+            <table id="stock-alfa"><thead><tr><th>Product Code</th><th>GSM</th><th>Ply</th><th>Type</th><th>Available Reels</th></tr></thead><tbody></tbody></table>
           </div>
-          <div class="scan-box">
-            <select id="l1-product"><option value="">Product Type</option><option>Toilet Rolls</option><option>Kitchen Towels</option><option>Facial Tissues</option><option>Napkins</option><option>Industrial</option></select>
-            <input type="text" id="l1-productcode" placeholder="Product Code">
-            <input type="text" id="l1-scan" placeholder="Scan / Enter Reel Code" onkeypress="if(event.key==='Enter') scanReel(1)">
-            <input type="number" id="l1-tonnage-in" placeholder="Tonnage used (t)" step="0.01">
-            <input type="number" id="l1-pallets-in" placeholder="Pallets made">
-            <input type="number" id="l1-cases-in" placeholder="Cases made">
-            <input type="text" id="l1-issue" placeholder="Issue / Downtime">
-            <input type="file" id="l1-photo" accept="image/*">
-            <button class="btn" onclick="recordProduction(1)">Record</button>
+          <div class="stock-card">
+            <h3>Wittion Mill</h3>
+            <table id="stock-wittion"><thead><tr><th>Product Code</th><th>GSM</th><th>Ply</th><th>Type</th><th>Available Reels</th></tr></thead><tbody></tbody></table>
           </div>
-        </div>
-        <div class="line-card">
-          <h2>Line 2</h2>
-          <div class="stats">
-            <div class="stat"><div class="stat-label">Reels</div><div class="stat-value" id="l2-reels">0</div></div>
-            <div class="stat"><div class="stat-label">Tonnage</div><div class="stat-value" id="l2-tonnage">0.00</div></div>
-            <div class="stat"><div class="stat-label">Pallets</div><div class="stat-value" id="l2-pallets">0</div></div>
-            <div class="stat"><div class="stat-label">Cases</div><div class="stat-value" id="l2-cases">0</div></div>
-          </div>
-          <div class="scan-box">
-            <select id="l2-product"><option value="">Product Type</option><option>Toilet Rolls</option><option>Kitchen Towels</option><option>Facial Tissues</option><option>Napkins</option><option>Industrial</option></select>
-            <input type="text" id="l2-productcode" placeholder="Product Code">
-            <input type="text" id="l2-scan" placeholder="Scan / Enter Reel Code" onkeypress="if(event.key==='Enter') scanReel(2)">
-            <input type="number" id="l2-tonnage-in" placeholder="Tonnage used (t)" step="0.01">
-            <input type="number" id="l2-pallets-in" placeholder="Pallets made">
-            <input type="number" id="l2-cases-in" placeholder="Cases made">
-            <input type="text" id="l2-issue" placeholder="Issue / Downtime">
-            <input type="file" id="l2-photo" accept="image/*">
-            <button class="btn" onclick="recordProduction(2)">Record</button>
-          </div>
-        </div>
-        <div class="line-card">
-          <h2>Line 3</h2>
-          <div class="stats">
-            <div class="stat"><div class="stat-label">Reels</div><div class="stat-value" id="l3-reels">0</div></div>
-            <div class="stat"><div class="stat-label">Tonnage</div><div class="stat-value" id="l3-tonnage">0.00</div></div>
-            <div class="stat"><div class="stat-label">Pallets</div><div class="stat-value" id="l3-pallets">0</div></div>
-            <div class="stat"><div class="stat-label">Cases</div><div class="stat-value" id="l3-cases">0</div></div>
-          </div>
-          <div class="scan-box">
-            <select id="l3-product"><option value="">Product Type</option><option>Toilet Rolls</option><option>Kitchen Towels</option><option>Facial Tissues</option><option>Napkins</option><option>Industrial</option></select>
-            <input type="text" id="l3-productcode" placeholder="Product Code">
-            <input type="text" id="l3-scan" placeholder="Scan / Enter Reel Code" onkeypress="if(event.key==='Enter') scanReel(3)">
-            <input type="number" id="l3-tonnage-in" placeholder="Tonnage used (t)" step="0.01">
-            <input type="number" id="l3-pallets-in" placeholder="Pallets made">
-            <input type="number" id="l3-cases-in" placeholder="Cases made">
-            <input type="text" id="l3-issue" placeholder="Issue / Downtime">
-            <input type="file" id="l3-photo" accept="image/*">
-            <button class="btn" onclick="recordProduction(3)">Record</button>
-          </div>
-        </div>
-        <div class="line-card">
-          <h2>Line 4</h2>
-          <div class="stats">
-            <div class="stat"><div class="stat-label">Reels</div><div class="stat-value" id="l4-reels">0</div></div>
-            <div class="stat"><div class="stat-label">Tonnage</div><div class="stat-value" id="l4-tonnage">0.00</div></div>
-            <div class="stat"><div class="stat-label">Pallets</div><div class="stat-value" id="l4-pallets">0</div></div>
-            <div class="stat"><div class="stat-label">Cases</div><div class="stat-value" id="l4-cases">0</div></div>
-          </div>
-          <div class="scan-box">
-            <select id="l4-product"><option value="">Product Type</option><option>Toilet Rolls</option><option>Kitchen Towels</option><option>Facial Tissues</option><option>Napkins</option><option>Industrial</option></select>
-            <input type="text" id="l4-productcode" placeholder="Product Code">
-            <input type="text" id="l4-scan" placeholder="Scan / Enter Reel Code" onkeypress="if(event.key==='Enter') scanReel(4)">
-            <input type="number" id="l4-tonnage-in" placeholder="Tonnage used (t)" step="0.01">
-            <input type="number" id="l4-pallets-in" placeholder="Pallets made">
-            <input type="number" id="l4-cases-in" placeholder="Cases made">
-            <input type="text" id="l4-issue" placeholder="Issue / Downtime">
-            <input type="file" id="l4-photo" accept="image/*">
-            <button class="btn" onclick="recordProduction(4)">Record</button>
+          <div class="stock-card">
+            <h3>Jenkins</h3>
+            <table id="stock-jenkins"><thead><tr><th>Product Code</th><th>GSM</th><th>Ply</th><th>Type</th><th>Available Reels</th></tr></thead><tbody></tbody></table>
           </div>
         </div>
       </div>
 
-      <div class="section">
-        <h3>Shift Report</h3>
-        <button class="btn btn-success" onclick="generateReport()">Generate Report</button>
-        <button class="btn btn-secondary" onclick="exportExcel()">Export Excel</button>
-        <button class="btn btn-secondary" onclick="exportPDF()">Export PDF</button>
-        <div id="reportArea" style="margin-top:14px;"></div>
-        <div class="approval-box" id="approvalBox" style="display:none;">
-          <strong>Supervisor Approval</strong><br>
-          <input type="text" id="approveName" placeholder="Supervisor name" style="margin:8px 0; width:200px;">
-          <button class="btn" onclick="approveReport()">Approve</button>
-          <div id="approvalStatus" style="margin-top:6px; color:var(--success);"></div>
+      <div id="section-goods" class="section-hidden">
+        <div class="section">
+          <h3>Goods In – Add New Reels</h3>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:10px; margin-bottom:12px;">
+            <input type="text" id="gi-po" placeholder="PO Number">
+            <input type="text" id="gi-supplier" placeholder="Supplier">
+            <input type="text" id="gi-code" placeholder="Product Code (ReelCode)">
+            <input type="number" id="gi-gsm" placeholder="GSM" step="0.1">
+            <input type="number" id="gi-ply" placeholder="Ply">
+            <input type="text" id="gi-type" placeholder="Type">
+            <input type="number" id="gi-weight" placeholder="Weight (kg)" step="0.01">
+            <input type="number" id="gi-price" placeholder="Price per ton" step="0.01">
+            <select id="gi-warehouse">
+              <option value="">Warehouse</option>
+              <option value="Alfa">Alfa</option>
+              <option value="Wittion">Wittion Mill</option>
+              <option value="Jenkins">Jenkins</option>
+            </select>
+            <input type="number" id="gi-qty" placeholder="Quantity" value="1">
+            <input type="date" id="gi-received">
+          </div>
+          <button class="btn btn-success" onclick="addGoodsIn()">Add Reel to Stock</button>
+          <button class="btn btn-secondary" onclick="document.getElementById('bulkArea').style.display='block'" style="margin-left:8px;">Bulk Paste</button>
+          <p id="gi-message" style="margin-top:8px; font-size:13px;"></p>
+          <div id="bulkArea" style="display:none; margin-top:16px;">
+            <p style="font-size:13px; margin-bottom:8px;">Paste rows from Excel (Product Code, GSM, Ply, Type, Warehouse, Qty). One reel per line, separated by tabs or commas.</p>
+            <textarea id="bulkText" rows="6" style="width:100%; padding:10px; border-radius:8px; border:1px solid var(--border); background:var(--navy); color:white; font-family:monospace;" placeholder="Example:&#10;TR-2PLY-18	18	2	Toilet Rolls	Alfa	5"></textarea>
+            <button class="btn btn-success" onclick="bulkAdd()" style="margin-top:8px;">Add All Pasted Reels</button>
+          </div>
         </div>
       </div>
 
-      <div class="section">
-        <h3>Recent Entries</h3>
-        <table id="entriesTable">
-          <thead><tr><th>Time</th><th>Line</th><th>Product</th><th>Code</th><th>Operator</th><th>Reel</th><th>Tonnage</th><th>Pallets</th><th>Cases</th><th>Issue</th></tr></thead>
-          <tbody></tbody>
-        </table>
+      <div id="section-production" class="section-hidden">
+        <div class="lines-grid">
+          <div class="line-card">
+            <h2>Line 1</h2>
+            <div class="stats">
+              <div class="stat"><div class="stat-label">Reels</div><div class="stat-value" id="l1-reels">0</div></div>
+              <div class="stat"><div class="stat-label">Tonnage</div><div class="stat-value" id="l1-tonnage">0.00</div></div>
+              <div class="stat"><div class="stat-label">Pallets</div><div class="stat-value" id="l1-pallets">0</div></div>
+              <div class="stat"><div class="stat-label">Cases</div><div class="stat-value" id="l1-cases">0</div></div>
+            </div>
+            <div class="scan-box">
+              <select id="l1-product"><option value="">Product Type</option><option>Toilet Rolls</option><option>Kitchen Towels</option><option>Facial Tissues</option><option>Napkins</option><option>Industrial</option></select>
+              <input type="text" id="l1-productcode" placeholder="Product Code">
+              <input type="text" id="l1-scan" placeholder="Scan / Enter Reel Code" onkeypress="if(event.key==='Enter') scanReel(1)">
+              <input type="number" id="l1-tonnage-in" placeholder="Tonnage used (t)" step="0.01">
+              <input type="number" id="l1-pallets-in" placeholder="Pallets made">
+              <input type="number" id="l1-cases-in" placeholder="Cases made">
+              <input type="text" id="l1-issue" placeholder="Issue / Downtime">
+              <input type="file" id="l1-photo" accept="image/*">
+              <button class="btn" onclick="recordProduction(1)">Record</button>
+            </div>
+          </div>
+          <div class="line-card">
+            <h2>Line 2</h2>
+            <div class="stats">
+              <div class="stat"><div class="stat-label">Reels</div><div class="stat-value" id="l2-reels">0</div></div>
+              <div class="stat"><div class="stat-label">Tonnage</div><div class="stat-value" id="l2-tonnage">0.00</div></div>
+              <div class="stat"><div class="stat-label">Pallets</div><div class="stat-value" id="l2-pallets">0</div></div>
+              <div class="stat"><div class="stat-label">Cases</div><div class="stat-value" id="l2-cases">0</div></div>
+            </div>
+            <div class="scan-box">
+              <select id="l2-product"><option value="">Product Type</option><option>Toilet Rolls</option><option>Kitchen Towels</option><option>Facial Tissues</option><option>Napkins</option><option>Industrial</option></select>
+              <input type="text" id="l2-productcode" placeholder="Product Code">
+              <input type="text" id="l2-scan" placeholder="Scan / Enter Reel Code" onkeypress="if(event.key==='Enter') scanReel(2)">
+              <input type="number" id="l2-tonnage-in" placeholder="Tonnage used (t)" step="0.01">
+              <input type="number" id="l2-pallets-in" placeholder="Pallets made">
+              <input type="number" id="l2-cases-in" placeholder="Cases made">
+              <input type="text" id="l2-issue" placeholder="Issue / Downtime">
+              <input type="file" id="l2-photo" accept="image/*">
+              <button class="btn" onclick="recordProduction(2)">Record</button>
+            </div>
+          </div>
+          <div class="line-card">
+            <h2>Line 3</h2>
+            <div class="stats">
+              <div class="stat"><div class="stat-label">Reels</div><div class="stat-value" id="l3-reels">0</div></div>
+              <div class="stat"><div class="stat-label">Tonnage</div><div class="stat-value" id="l3-tonnage">0.00</div></div>
+              <div class="stat"><div class="stat-label">Pallets</div><div class="stat-value" id="l3-pallets">0</div></div>
+              <div class="stat"><div class="stat-label">Cases</div><div class="stat-value" id="l3-cases">0</div></div>
+            </div>
+            <div class="scan-box">
+              <select id="l3-product"><option value="">Product Type</option><option>Toilet Rolls</option><option>Kitchen Towels</option><option>Facial Tissues</option><option>Napkins</option><option>Industrial</option></select>
+              <input type="text" id="l3-productcode" placeholder="Product Code">
+              <input type="text" id="l3-scan" placeholder="Scan / Enter Reel Code" onkeypress="if(event.key==='Enter') scanReel(3)">
+              <input type="number" id="l3-tonnage-in" placeholder="Tonnage used (t)" step="0.01">
+              <input type="number" id="l3-pallets-in" placeholder="Pallets made">
+              <input type="number" id="l3-cases-in" placeholder="Cases made">
+              <input type="text" id="l3-issue" placeholder="Issue / Downtime">
+              <input type="file" id="l3-photo" accept="image/*">
+              <button class="btn" onclick="recordProduction(3)">Record</button>
+            </div>
+          </div>
+          <div class="line-card">
+            <h2>Line 4</h2>
+            <div class="stats">
+              <div class="stat"><div class="stat-label">Reels</div><div class="stat-value" id="l4-reels">0</div></div>
+              <div class="stat"><div class="stat-label">Tonnage</div><div class="stat-value" id="l4-tonnage">0.00</div></div>
+              <div class="stat"><div class="stat-label">Pallets</div><div class="stat-value" id="l4-pallets">0</div></div>
+              <div class="stat"><div class="stat-label">Cases</div><div class="stat-value" id="l4-cases">0</div></div>
+            </div>
+            <div class="scan-box">
+              <select id="l4-product"><option value="">Product Type</option><option>Toilet Rolls</option><option>Kitchen Towels</option><option>Facial Tissues</option><option>Napkins</option><option>Industrial</option></select>
+              <input type="text" id="l4-productcode" placeholder="Product Code">
+              <input type="text" id="l4-scan" placeholder="Scan / Enter Reel Code" onkeypress="if(event.key==='Enter') scanReel(4)">
+              <input type="number" id="l4-tonnage-in" placeholder="Tonnage used (t)" step="0.01">
+              <input type="number" id="l4-pallets-in" placeholder="Pallets made">
+              <input type="number" id="l4-cases-in" placeholder="Cases made">
+              <input type="text" id="l4-issue" placeholder="Issue / Downtime">
+              <input type="file" id="l4-photo" accept="image/*">
+              <button class="btn" onclick="recordProduction(4)">Record</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="section-reports" class="section-hidden">
+        <div class="section">
+          <h3>Shift Report</h3>
+          <button class="btn btn-success" onclick="generateReport()">Generate Report</button>
+          <button class="btn btn-secondary" onclick="exportExcel()">Export Excel</button>
+          <button class="btn btn-secondary" onclick="exportPDF()">Export PDF</button>
+          <div id="reportArea" style="margin-top:14px;"></div>
+          <div class="approval-box" id="approvalBox" style="display:none;">
+            <strong>Supervisor Approval</strong><br>
+            <input type="text" id="approveName" placeholder="Supervisor name" style="margin:8px 0; width:200px;">
+            <button class="btn" onclick="approveReport()">Approve</button>
+            <div id="approvalStatus" style="margin-top:6px; color:var(--success);"></div>
+          </div>
+        </div>
+        <div class="section">
+          <h3>Recent Entries</h3>
+          <table id="entriesTable">
+            <thead><tr><th>Time</th><th>Line</th><th>Product</th><th>Code</th><th>Operator</th><th>Reel</th><th>Tonnage</th><th>Pallets</th><th>Cases</th><th>Issue</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>
@@ -236,6 +262,15 @@
     document.getElementById("prodDate").valueAsDate = new Date();
     document.getElementById("gi-received").valueAsDate = new Date();
 
+    function showSection(name) {
+      ["dashboard", "goods", "production", "reports"].forEach(s => {
+        const el = document.getElementById("section-" + s);
+        if (el) el.classList.toggle("section-hidden", s !== name);
+        const nav = document.getElementById("nav-" + s);
+        if (nav) nav.classList.toggle("active", s === name);
+      });
+    }
+
     function doLogin() {
       const u = document.getElementById("loginUser").value.trim();
       const p = document.getElementById("loginPass").value;
@@ -245,6 +280,7 @@
         localStorage.setItem("itcUser", u);
         loadStock();
         updateUI();
+        showSection("dashboard");
       } else {
         document.getElementById("loginError").textContent = "Invalid username or password";
       }
@@ -254,6 +290,7 @@
       document.getElementById("loginScreen").style.display = "none";
       document.getElementById("mainApp").style.display = "block";
       loadStock();
+      showSection("dashboard");
     }
 
     function save() { 
@@ -280,6 +317,38 @@
       render("stock-jenkins", "Jenkins");
     }
 
+    function bulkAdd() {
+      const text = document.getElementById("bulkText").value.trim();
+      if (!text) return;
+      const lines = text.split("\n");
+      let added = 0;
+      lines.forEach(line => {
+        const parts = line.split(/\t|,/).map(p => p.trim());
+        if (parts.length < 1 || !parts[0]) return;
+        const code = parts[0];
+        const gsm = parts[1] || "";
+        const ply = parts[2] || "";
+        const type = parts[3] || "";
+        let warehouse = parts[4] || "Alfa";
+        if (warehouse.toLowerCase().includes("witt")) warehouse = "Wittion";
+        else if (warehouse.toLowerCase().includes("jenk")) warehouse = "Jenkins";
+        else warehouse = "Alfa";
+        const qty = parseInt(parts[5]) || 1;
+        if (!stockData[warehouse]) stockData[warehouse] = {};
+        if (!stockData[warehouse][code]) stockData[warehouse][code] = { gsm, ply, type, qty: 0 };
+        stockData[warehouse][code].qty += qty;
+        added++;
+      });
+      if (added > 0) {
+        save();
+        loadStock();
+        document.getElementById("gi-message").textContent = `${added} reels added to stock.`;
+        document.getElementById("gi-message").style.color = "#059669";
+        document.getElementById("bulkText").value = "";
+        document.getElementById("bulkArea").style.display = "none";
+      }
+    }
+
     function addGoodsIn() {
       const po = document.getElementById("gi-po").value.trim();
       const supplier = document.getElementById("gi-supplier").value.trim();
@@ -292,25 +361,20 @@
       const warehouse = document.getElementById("gi-warehouse").value;
       const qty = parseInt(document.getElementById("gi-qty").value) || 1;
       const received = document.getElementById("gi-received").value;
-
       if (!code || !warehouse) {
         document.getElementById("gi-message").textContent = "Product Code and Warehouse are required.";
         document.getElementById("gi-message").style.color = "#ef4444";
         return;
       }
-
       if (!stockData[warehouse]) stockData[warehouse] = {};
       if (!stockData[warehouse][code]) {
         stockData[warehouse][code] = { gsm, ply, type, qty: 0, po, supplier, weight, price, received };
       }
       stockData[warehouse][code].qty += qty;
-
       save();
       loadStock();
-
       document.getElementById("gi-message").textContent = `Reel ${code} added to ${warehouse} (Qty: ${qty}). Stock updated.`;
       document.getElementById("gi-message").style.color = "#059669";
-
       ["gi-po","gi-supplier","gi-code","gi-gsm","gi-ply","gi-type","gi-weight","gi-price","gi-qty"].forEach(id => {
         document.getElementById(id).value = "";
       });
