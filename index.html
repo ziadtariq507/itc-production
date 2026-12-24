@@ -22,8 +22,7 @@
     .header { background:var(--navy-light); padding:18px 28px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); }
     .logo { font-size:21px; font-weight:700; }
     .logo span { color:var(--accent-light); }
-    .controls { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
-    .controls input, .controls select { padding:9px 14px; border-radius:8px; border:1px solid var(--border); background:var(--navy); color:white; }
+    .header-right { display:flex; align-items:center; gap:16px; }
     .shift-badge { background:var(--accent); padding:7px 16px; border-radius:20px; font-size:13px; font-weight:600; }
     .btn { background:var(--accent); color:white; border:none; padding:10px 18px; border-radius:8px; cursor:pointer; font-weight:600; }
     .btn:hover { background:var(--accent-light); }
@@ -68,12 +67,8 @@
   <div id="mainApp" style="display:none;">
     <div class="header">
       <div class="logo">ITC <span>Production</span></div>
-      <div class="controls">
-        <input type="text" id="operatorName" placeholder="Operator Name">
-        <input type="text" id="supervisorName" placeholder="Supervisor Name">
-        <input type="date" id="prodDate">
-        <span class="shift-badge" id="currentShift">Day Shift</span>
-        <button class="btn" onclick="toggleShift()">Switch Shift</button>
+      <div class="header-right">
+        <span id="loggedInUser" style="color:var(--muted); font-size:14px;"></span>
         <button class="btn btn-secondary" onclick="logout()">Logout</button>
       </div>
     </div>
@@ -134,20 +129,26 @@
             <input type="date" id="gi-received">
           </div>
           <button class="btn btn-success" onclick="addGoodsIn()">Add Reel to Stock</button>
-          <button class="btn btn-secondary" onclick="document.getElementById('bulkArea').style.display='block'" style="margin-left:8px;">Bulk Paste</button>
           <p id="gi-message" style="margin-top:8px;"></p>
-          <div id="bulkArea" style="display:none; margin-top:16px;">
-            <textarea id="bulkText" rows="5" style="width:100%; padding:10px; border-radius:8px; border:1px solid var(--border); background:var(--navy); color:white;" placeholder="Product Code, GSM, Ply, Type, Warehouse, Qty"></textarea>
-            <button class="btn btn-success" onclick="bulkAdd()" style="margin-top:8px;">Add All</button>
-          </div>
         </div>
       </div>
 
       <div id="section-calendar" class="section-hidden">
         <div class="section">
+          <h3>Goods In Calendar</h3>
+          <div style="display:flex; gap:10px; margin-bottom:16px; flex-wrap:wrap; align-items:center;">
+            <button class="btn btn-secondary" onclick="changeWeek(-1)">&lt; Prev</button>
+            <span id="weekLabel" style="font-weight:600; min-width:180px; text-align:center;">This Week</span>
+            <button class="btn btn-secondary" onclick="changeWeek(1)">Next &gt;</button>
+            <button class="btn" onclick="setToday()">Today</button>
+          </div>
+          <div id="calendarGrid" style="display:grid; grid-template-columns:60px repeat(5,1fr); gap:4px; background:#0f1c30; border-radius:12px; overflow:hidden;"></div>
+        </div>
+        <div class="section">
           <h3>Book Incoming Delivery</h3>
-          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:10px; margin-bottom:12px;">
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:10px; margin-bottom:12px;">
             <input type="date" id="cal-date">
+            <input type="time" id="cal-time" value="08:00">
             <input type="text" id="cal-po" placeholder="PO Number">
             <input type="text" id="cal-supplier" placeholder="Supplier">
             <input type="text" id="cal-code" placeholder="Product Code">
@@ -163,9 +164,9 @@
           <p id="cal-message" style="margin-top:8px;"></p>
         </div>
         <div class="section">
-          <h3>Incoming Deliveries</h3>
+          <h3>All Bookings</h3>
           <table id="calendarTable">
-            <thead><tr><th>Date</th><th>PO</th><th>Supplier</th><th>Code</th><th>Qty</th><th>Warehouse</th><th>Status</th><th>Action</th></tr></thead>
+            <thead><tr><th>Date</th><th>Time</th><th>PO</th><th>Supplier</th><th>Code</th><th>Qty</th><th>Warehouse</th><th>Status</th><th>Action</th></tr></thead>
             <tbody></tbody>
           </table>
         </div>
@@ -199,6 +200,15 @@
       </div>
 
       <div id="section-production" class="section-hidden">
+        <div class="section" style="margin-bottom:16px;">
+          <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
+            <input type="text" id="operatorName" placeholder="Operator Name" style="padding:9px 14px; border-radius:8px; border:1px solid var(--border); background:var(--navy); color:white;">
+            <input type="text" id="supervisorName" placeholder="Supervisor Name" style="padding:9px 14px; border-radius:8px; border:1px solid var(--border); background:var(--navy); color:white;">
+            <input type="date" id="prodDate" style="padding:9px 14px; border-radius:8px; border:1px solid var(--border); background:var(--navy); color:white;">
+            <span class="shift-badge" id="currentShift">Day Shift</span>
+            <button class="btn" onclick="toggleShift()">Switch Shift</button>
+          </div>
+        </div>
         <div style="margin-bottom:16px;">
           <label>Select Line: </label>
           <select id="lineSelector" onchange="showOnlyLine()" style="padding:8px 12px; border-radius:8px; border:1px solid var(--border); background:var(--navy); color:white;">
@@ -214,13 +224,146 @@
           <div class="stock-card"><h3>Wittion Mill</h3><table id="stock-wittion"><thead><tr><th>Code</th><th>GSM</th><th>Ply</th><th>Type</th><th>Qty</th></tr></thead><tbody></tbody></table></div>
           <div class="stock-card"><h3>Jenkins</h3><table id="stock-jenkins"><thead><tr><th>Code</th><th>GSM</th><th>Ply</th><th>Type</th><th>Qty</th></tr></thead><tbody></tbody></table></div>
         </div>
-        <p style="margin-top:20px; color:var(--muted);">Production line cards and entry forms are included in the full zip version.</p>
+        <div class="lines-grid" id="linesGrid">
+          <div class="line-card">
+            <h2>Line 1</h2>
+            <div class="stats">
+              <div class="stat"><div class="stat-label">Reels</div><div class="stat-value" id="l1-reels">0</div></div>
+              <div class="stat"><div class="stat-label">Tonnage</div><div class="stat-value" id="l1-tonnage">0.00</div></div>
+              <div class="stat"><div class="stat-label">Pallets</div><div class="stat-value" id="l1-pallets">0</div></div>
+              <div class="stat"><div class="stat-label">Cases</div><div class="stat-value" id="l1-cases">0</div></div>
+            </div>
+            <div class="scan-box">
+              <select id="l1-product"><option value="">Product Type</option><option>Toilet Rolls</option><option>Kitchen Towels</option><option>Facial Tissues</option><option>Napkins</option><option>Industrial</option></select>
+              <input type="text" id="l1-productcode" placeholder="Product Code">
+              <input type="text" id="l1-scan" placeholder="Scan / Enter Reel Code" onkeypress="if(event.key==='Enter') scanReel(1)">
+              <input type="number" id="l1-tonnage-in" placeholder="Tonnage used (t)" step="0.01">
+              <input type="number" id="l1-pallets-in" placeholder="Pallets made">
+              <input type="number" id="l1-cases-in" placeholder="Cases made">
+              <input type="text" id="l1-issue" placeholder="Issue / Downtime">
+              <input type="file" id="l1-photo" accept="image/*">
+              <button class="btn" onclick="recordProduction(1)">Record</button>
+            </div>
+          </div>
+          <div class="line-card">
+            <h2>Line 2</h2>
+            <div class="stats">
+              <div class="stat"><div class="stat-label">Reels</div><div class="stat-value" id="l2-reels">0</div></div>
+              <div class="stat"><div class="stat-label">Tonnage</div><div class="stat-value" id="l2-tonnage">0.00</div></div>
+              <div class="stat"><div class="stat-label">Pallets</div><div class="stat-value" id="l2-pallets">0</div></div>
+              <div class="stat"><div class="stat-label">Cases</div><div class="stat-value" id="l2-cases">0</div></div>
+            </div>
+            <div class="scan-box">
+              <select id="l2-product"><option value="">Product Type</option><option>Toilet Rolls</option><option>Kitchen Towels</option><option>Facial Tissues</option><option>Napkins</option><option>Industrial</option></select>
+              <input type="text" id="l2-productcode" placeholder="Product Code">
+              <input type="text" id="l2-scan" placeholder="Scan / Enter Reel Code" onkeypress="if(event.key==='Enter') scanReel(2)">
+              <input type="number" id="l2-tonnage-in" placeholder="Tonnage used (t)" step="0.01">
+              <input type="number" id="l2-pallets-in" placeholder="Pallets made">
+              <input type="number" id="l2-cases-in" placeholder="Cases made">
+              <input type="text" id="l2-issue" placeholder="Issue / Downtime">
+              <input type="file" id="l2-photo" accept="image/*">
+              <button class="btn" onclick="recordProduction(2)">Record</button>
+            </div>
+          </div>
+          <div class="line-card">
+            <h2>Line 3</h2>
+            <div class="stats">
+              <div class="stat"><div class="stat-label">Reels</div><div class="stat-value" id="l3-reels">0</div></div>
+              <div class="stat"><div class="stat-label">Tonnage</div><div class="stat-value" id="l3-tonnage">0.00</div></div>
+              <div class="stat"><div class="stat-label">Pallets</div><div class="stat-value" id="l3-pallets">0</div></div>
+              <div class="stat"><div class="stat-label">Cases</div><div class="stat-value" id="l3-cases">0</div></div>
+            </div>
+            <div class="scan-box">
+              <select id="l3-product"><option value="">Product Type</option><option>Toilet Rolls</option><option>Kitchen Towels</option><option>Facial Tissues</option><option>Napkins</option><option>Industrial</option></select>
+              <input type="text" id="l3-productcode" placeholder="Product Code">
+              <input type="text" id="l3-scan" placeholder="Scan / Enter Reel Code" onkeypress="if(event.key==='Enter') scanReel(3)">
+              <input type="number" id="l3-tonnage-in" placeholder="Tonnage used (t)" step="0.01">
+              <input type="number" id="l3-pallets-in" placeholder="Pallets made">
+              <input type="number" id="l3-cases-in" placeholder="Cases made">
+              <input type="text" id="l3-issue" placeholder="Issue / Downtime">
+              <input type="file" id="l3-photo" accept="image/*">
+              <button class="btn" onclick="recordProduction(3)">Record</button>
+            </div>
+          </div>
+          <div class="line-card">
+            <h2>Line 4</h2>
+            <div class="stats">
+              <div class="stat"><div class="stat-label">Reels</div><div class="stat-value" id="l4-reels">0</div></div>
+              <div class="stat"><div class="stat-label">Tonnage</div><div class="stat-value" id="l4-tonnage">0.00</div></div>
+              <div class="stat"><div class="stat-label">Pallets</div><div class="stat-value" id="l4-pallets">0</div></div>
+              <div class="stat"><div class="stat-label">Cases</div><div class="stat-value" id="l4-cases">0</div></div>
+            </div>
+            <div class="scan-box">
+              <select id="l4-product"><option value="">Product Type</option><option>Toilet Rolls</option><option>Kitchen Towels</option><option>Facial Tissues</option><option>Napkins</option><option>Industrial</option></select>
+              <input type="text" id="l4-productcode" placeholder="Product Code">
+              <input type="text" id="l4-scan" placeholder="Scan / Enter Reel Code" onkeypress="if(event.key==='Enter') scanReel(4)">
+              <input type="number" id="l4-tonnage-in" placeholder="Tonnage used (t)" step="0.01">
+              <input type="number" id="l4-pallets-in" placeholder="Pallets made">
+              <input type="number" id="l4-cases-in" placeholder="Cases made">
+              <input type="text" id="l4-issue" placeholder="Issue / Downtime">
+              <input type="file" id="l4-photo" accept="image/*">
+              <button class="btn" onclick="recordProduction(4)">Record</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="section" style="margin-top:20px;">
+          <h3>Product Made</h3>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px;">
+            <select id="pm-line"><option value="">Line</option><option>1</option><option>2</option><option>3</option><option>4</option></select>
+            <select id="pm-product"><option value="">Product Type</option><option>Toilet Rolls</option><option>Kitchen Towels</option><option>Facial Tissues</option><option>Napkins</option><option>Industrial</option></select>
+            <input type="text" id="pm-code" placeholder="Product Code">
+            <input type="number" id="pm-qty" placeholder="Quantity made" step="1">
+            <input type="text" id="pm-notes" placeholder="Notes">
+          </div>
+          <button class="btn btn-success" onclick="recordProductMade()" style="margin-top:10px;">Record Product Made</button>
+          <p id="pm-message" style="margin-top:8px;"></p>
+        </div>
+
+        <div class="section">
+          <h3>Cleaning Check</h3>
+          <div style="display:grid; gap:8px;">
+            <label><input type="checkbox" id="clean-machines"> Machines cleaned</label>
+            <label><input type="checkbox" id="clean-floor"> Floor cleaned</label>
+            <label><input type="checkbox" id="clean-area"> Work area tidy</label>
+            <label><input type="checkbox" id="clean-waste"> Waste removed</label>
+            <input type="text" id="clean-notes" placeholder="Cleaning notes">
+          </div>
+          <button class="btn" onclick="saveCleaning()" style="margin-top:10px;">Save Cleaning Check</button>
+          <p id="clean-message" style="margin-top:8px;"></p>
+        </div>
+
+        <div class="section">
+          <h3>Safety Check</h3>
+          <div style="display:grid; gap:8px;">
+            <label><input type="checkbox" id="safety-ppe"> PPE worn</label>
+            <label><input type="checkbox" id="safety-guards"> Machine guards in place</label>
+            <label><input type="checkbox" id="safety-emergency"> Emergency stops checked</label>
+            <label><input type="checkbox" id="safety-hazards"> No hazards present</label>
+            <input type="text" id="safety-notes" placeholder="Safety notes / issues">
+          </div>
+          <button class="btn" onclick="saveSafety()" style="margin-top:10px;">Save Safety Check</button>
+          <p id="safety-message" style="margin-top:8px;"></p>
+        </div>
+
+        <div class="section">
+          <h3>Production Checklist</h3>
+          <div style="display:grid; gap:8px;">
+            <label><input type="checkbox" id="chk-setup"> Line setup complete</label>
+            <label><input type="checkbox" id="chk-materials"> Materials available</label>
+            <label><input type="checkbox" id="chk-quality"> Quality checks passed</label>
+            <label><input type="checkbox" id="chk-handover"> Shift handover done</label>
+            <input type="text" id="chk-notes" placeholder="Checklist notes">
+          </div>
+          <button class="btn" onclick="saveChecklist()" style="margin-top:10px;">Save Checklist</button>
+          <p id="chk-message" style="margin-top:8px;"></p>
+        </div>
       </div>
 
       <div id="section-reports" class="section-hidden">
         <div class="section">
           <h3>Reports</h3>
-          <p>Shift reports, Excel/PDF export, and delivery reports are in the full version.</p>
+          <p>Shift reports and exports available.</p>
         </div>
       </div>
     </div>
@@ -232,6 +375,7 @@
     let entries = JSON.parse(localStorage.getItem("itcEntries") || "[]");
     let stockData = JSON.parse(localStorage.getItem("itcStock") || '{"Alfa":{},"Wittion":{},"Jenkins":{}}');
     let deliveries = JSON.parse(localStorage.getItem("itcDeliveries") || "[]");
+    let currentWeekOffset = 0;
 
     document.getElementById("prodDate").valueAsDate = new Date();
     document.getElementById("gi-received").valueAsDate = new Date();
@@ -252,6 +396,7 @@
         document.getElementById("loginScreen").style.display = "none";
         document.getElementById("mainApp").style.display = "block";
         localStorage.setItem("itcUser", u);
+        document.getElementById("loggedInUser").textContent = u;
         loadStock();
         renderCalendar();
         showSection("dashboard");
@@ -291,13 +436,13 @@
       Object.values(stockData.Alfa || {}).forEach(d => { alfa += d.qty||0; total += d.qty||0; totalValue += (parseFloat(d.price)||0)*(d.qty||0); });
       Object.values(stockData.Wittion || {}).forEach(d => { witt += d.qty||0; total += d.qty||0; totalValue += (parseFloat(d.price)||0)*(d.qty||0); });
       Object.values(stockData.Jenkins || {}).forEach(d => { jenk += d.qty||0; total += d.qty||0; totalValue += (parseFloat(d.price)||0)*(d.qty||0); });
-      document.getElementById("dash-total-reels").textContent = total;
-      document.getElementById("dash-total-value").textContent = "£" + totalValue.toFixed(0);
-      document.getElementById("dash-alfa").textContent = alfa + " reels";
-      document.getElementById("dash-wittion").textContent = witt + " reels";
-      document.getElementById("dash-jenkins").textContent = jenk + " reels";
-      const today = document.getElementById("prodDate").value;
-      document.getElementById("dash-today-prod").textContent = entries.filter(e => e.date === today).length;
+      const elT = document.getElementById("dash-total-reels"); if (elT) elT.textContent = total;
+      const elV = document.getElementById("dash-total-value"); if (elV) elV.textContent = "£" + totalValue.toFixed(0);
+      const elA = document.getElementById("dash-alfa"); if (elA) elA.textContent = alfa + " reels";
+      const elW = document.getElementById("dash-wittion"); if (elW) elW.textContent = witt + " reels";
+      const elJ = document.getElementById("dash-jenkins"); if (elJ) elJ.textContent = jenk + " reels";
+      const today = document.getElementById("prodDate")?.value;
+      const elP = document.getElementById("dash-today-prod"); if (elP && today) elP.textContent = entries.filter(e => e.date === today).length;
       renderWeekDeliveries();
       renderAllStock();
       renderLineChart();
@@ -336,7 +481,8 @@
     function renderLineChart() {
       const canvas = document.getElementById("lineChart");
       if (!canvas || typeof Chart === "undefined") return;
-      const today = document.getElementById("prodDate").value;
+      const today = document.getElementById("prodDate")?.value;
+      if (!today) return;
       const se = entries.filter(e => e.date === today);
       const data = [1,2,3,4].map(i => se.filter(e => e.line === i).length);
       if (window.lineChartInstance) window.lineChartInstance.destroy();
@@ -363,27 +509,42 @@
       document.getElementById("gi-message").textContent = "Reel added.";
     }
 
-    function bulkAdd() {
-      const text = document.getElementById("bulkText").value.trim();
-      if (!text) return;
-      text.split("\n").forEach(line => {
-        const p = line.split(/[\t,]/).map(x => x.trim());
-        if (!p[0]) return;
-        let wh = p[4] || "Alfa";
-        if (wh.toLowerCase().includes("witt")) wh = "Wittion";
-        else if (wh.toLowerCase().includes("jenk")) wh = "Jenkins";
-        else wh = "Alfa";
-        const qty = parseInt(p[5]) || 1;
-        if (!stockData[wh]) stockData[wh] = {};
-        if (!stockData[wh][p[0]]) stockData[wh][p[0]] = { qty: 0 };
-        stockData[wh][p[0]].qty += qty;
-        stockData[wh][p[0]].gsm = p[1] || "";
-        stockData[wh][p[0]].ply = p[2] || "";
-        stockData[wh][p[0]].type = p[3] || "";
+    function changeWeek(delta) {
+      currentWeekOffset += delta;
+      renderCalendarGrid();
+    }
+    function setToday() {
+      currentWeekOffset = 0;
+      renderCalendarGrid();
+    }
+
+    function renderCalendarGrid() {
+      const grid = document.getElementById("calendarGrid");
+      if (!grid) return;
+      const today = new Date();
+      const start = new Date(today);
+      start.setDate(today.getDate() - today.getDay() + 1 + (currentWeekOffset * 7));
+      const days = ["Mon","Tue","Wed","Thu","Fri"];
+      const times = ["06:00","06:30","07:00","07:30","08:00","08:30","09:00","09:30","10:00","10:30","11:00"];
+      let html = `<div></div>` + days.map((d,i) => {
+        const date = new Date(start); date.setDate(start.getDate() + i);
+        return `<div style="text-align:center; padding:8px; background:#1e3a5f; font-weight:600; font-size:12px;">${d}<br>${date.getDate()}</div>`;
+      }).join("");
+      times.forEach(t => {
+        html += `<div style="padding:6px; text-align:right; color:var(--muted); font-size:11px; background:#12263f;">${t}</div>`;
+        for (let i = 0; i < 5; i++) {
+          const date = new Date(start); date.setDate(start.getDate() + i);
+          const ds = date.toISOString().slice(0,10);
+          const bookings = deliveries.filter(x => x.date === ds && x.time === t);
+          html += `<div style="min-height:48px; background:#162a45; padding:2px; border:1px solid #1e3a5f;">${bookings.map(b => `<div style="background:#1d4ed8; color:white; font-size:11px; padding:4px 6px; border-radius:4px; margin:1px;">${b.supplier||b.code||"Delivery"}<br>${b.qty} reels</div>`).join("")}</div>`;
+        }
       });
-      save(); loadStock();
-      document.getElementById("bulkText").value = "";
-      document.getElementById("bulkArea").style.display = "none";
+      grid.innerHTML = html;
+      const label = document.getElementById("weekLabel");
+      if (label) {
+        const end = new Date(start); end.setDate(start.getDate() + 4);
+        label.textContent = `${start.getDate()} – ${end.getDate()} ${start.toLocaleString("default",{month:"short"})}`;
+      }
     }
 
     function bookDelivery() {
@@ -392,6 +553,7 @@
       if (!date || !warehouse) return;
       deliveries.push({
         id: Date.now(), date,
+        time: document.getElementById("cal-time").value || "08:00",
         po: document.getElementById("cal-po").value,
         supplier: document.getElementById("cal-supplier").value,
         code: document.getElementById("cal-code").value,
@@ -417,9 +579,10 @@
       const tbody = document.querySelector("#calendarTable tbody");
       if (!tbody) return;
       tbody.innerHTML = deliveries.slice().reverse().map(d => `
-        <tr><td>${d.date}</td><td>${d.po||"-"}</td><td>${d.supplier||"-"}</td><td>${d.code||"-"}</td><td>${d.qty}</td><td>${d.warehouse}</td><td>${d.status}</td>
+        <tr><td>${d.date}</td><td>${d.time||"-"}</td><td>${d.po||"-"}</td><td>${d.supplier||"-"}</td><td>${d.code||"-"}</td><td>${d.qty}</td><td>${d.warehouse}</td><td>${d.status}</td>
         <td>${d.status==="Booked" ? `<button class="btn" onclick="markReceived(${d.id})">Mark Received</button>` : "Done"}</td></tr>
       `).join("");
+      renderCalendarGrid();
     }
 
     function showOnlyLine() {
@@ -430,7 +593,109 @@
       }
     }
 
-    function toggleShift() { currentShift = currentShift === "Day" ? "Night" : "Day"; }
+    function updateUI() {
+      const today = document.getElementById("prodDate")?.value;
+      if (!today) return;
+      const se = entries.filter(e => e.date === today && e.shift === currentShift);
+      for (let i = 1; i <= 4; i++) {
+        const le = se.filter(e => e.line === i);
+        const el = document.getElementById(`l${i}-reels`); if (el) el.textContent = le.filter(e=>e.reel).length;
+      }
+      const badge = document.getElementById("currentShift");
+      if (badge) badge.textContent = currentShift + " Shift";
+    }
+
+    function scanReel(line) {
+      const code = document.getElementById(`l${line}-scan`).value.trim();
+      if (!code) return;
+      entries.push({ time: new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}), date: document.getElementById("prodDate").value, shift: currentShift, line, operator: document.getElementById("operatorName").value || "Unknown", reel: code });
+      document.getElementById(`l${line}-scan`).value = "";
+      save(); updateUI();
+    }
+
+    function recordProduction(line) {
+      const product = document.getElementById(`l${line}-product`).value;
+      const productcode = document.getElementById(`l${line}-productcode`).value;
+      const reel = document.getElementById(`l${line}-scan`).value;
+      const tonnage = document.getElementById(`l${line}-tonnage-in`).value;
+      const pallets = document.getElementById(`l${line}-pallets-in`).value;
+      const cases = document.getElementById(`l${line}-cases-in`).value;
+      const issue = document.getElementById(`l${line}-issue`).value;
+      entries.push({
+        time: new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}),
+        date: document.getElementById("prodDate").value,
+        shift: currentShift,
+        line,
+        operator: document.getElementById("operatorName").value || "Unknown",
+        product, productcode, reel, tonnage, pallets, cases, issue
+      });
+      ["scan","tonnage-in","pallets-in","cases-in","issue"].forEach(f => document.getElementById(`l${line}-${f}`).value = "");
+      save(); updateUI();
+    }
+
+    function toggleShift() { currentShift = currentShift === "Day" ? "Night" : "Day"; updateUI(); }
+
+    function recordProductMade() {
+      const line = document.getElementById("pm-line").value;
+      const product = document.getElementById("pm-product").value;
+      const code = document.getElementById("pm-code").value.trim();
+      const qty = document.getElementById("pm-qty").value;
+      if (!line || !product) return;
+      entries.push({
+        time: new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}),
+        date: document.getElementById("prodDate").value,
+        shift: currentShift,
+        line: parseInt(line),
+        operator: document.getElementById("operatorName").value || "Unknown",
+        product, productcode: code, pallets: qty, type: "product-made"
+      });
+      save();
+      document.getElementById("pm-message").textContent = "Product made recorded.";
+    }
+
+    function saveCleaning() {
+      const notes = document.getElementById("clean-notes").value;
+      const checks = ["machines","floor","area","waste"].filter(id => document.getElementById("clean-"+id).checked).join(", ");
+      entries.push({
+        time: new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}),
+        date: document.getElementById("prodDate").value,
+        shift: currentShift,
+        operator: document.getElementById("operatorName").value || "Unknown",
+        type: "cleaning", issue: checks + (notes ? " | " + notes : "")
+      });
+      save();
+      document.getElementById("clean-message").textContent = "Cleaning check saved.";
+    }
+
+    function saveSafety() {
+      const notes = document.getElementById("safety-notes").value;
+      const checks = ["ppe","guards","emergency","hazards"].filter(id => document.getElementById("safety-"+id).checked).join(", ");
+      entries.push({
+        time: new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}),
+        date: document.getElementById("prodDate").value,
+        shift: currentShift,
+        operator: document.getElementById("operatorName").value || "Unknown",
+        type: "safety", issue: checks + (notes ? " | " + notes : "")
+      });
+      save();
+      document.getElementById("safety-message").textContent = "Safety check saved.";
+    }
+
+    function saveChecklist() {
+      const notes = document.getElementById("chk-notes").value;
+      const checks = ["setup","materials","quality","handover"].filter(id => document.getElementById("chk-"+id).checked).join(", ");
+      entries.push({
+        time: new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}),
+        date: document.getElementById("prodDate").value,
+        shift: currentShift,
+        operator: document.getElementById("operatorName").value || "Unknown",
+        type: "checklist", issue: checks + (notes ? " | " + notes : "")
+      });
+      save();
+      document.getElementById("chk-message").textContent = "Checklist saved.";
+    }
+
+    updateUI();
   </script>
 </body>
 </html>
