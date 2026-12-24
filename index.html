@@ -119,17 +119,18 @@
           </div>
           <div id="calGrid" style="display:grid; grid-template-columns:50px repeat(5,1fr); gap:3px;"></div>
           <h4 style="margin-top:16px;">Book Delivery</h4>
-          <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:8px;">
+          <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:8px;">
             <input type="date" id="cal-date">
             <input type="time" id="cal-time" value="08:00">
-            <input id="cal-po" placeholder="PO">
+            <input id="cal-po" placeholder="PO Number">
             <input id="cal-supplier" placeholder="Supplier">
-            <input id="cal-code" placeholder="Code">
-            <input id="cal-qty" type="number" value="1">
+            <input id="cal-code" placeholder="Product Code">
+            <input id="cal-gsm" type="number" placeholder="Paper GSM" step="0.1">
+            <input id="cal-qty" type="number" value="1" placeholder="Qty">
             <select id="cal-wh"><option value="">Warehouse</option><option>Alfa</option><option>Wittion</option><option>Jenkins</option></select>
           </div>
-          <button class="btn btn-success" onclick="bookDelivery()" style="margin-top:8px;">Book</button>
-          <table id="calTable"><thead><tr><th>Date</th><th>Time</th><th>Supplier</th><th>Code</th><th>Qty</th><th>WH</th><th>Status</th><th></th></tr></thead><tbody></tbody></table>
+          <button class="btn btn-success" onclick="bookDelivery()" style="margin-top:8px;">Book Delivery</button>
+          <table id="calTable"><thead><tr><th>Date</th><th>Time</th><th>PO</th><th>Supplier</th><th>Code</th><th>GSM</th><th>Qty</th><th>WH</th><th>Status</th><th></th></tr></thead><tbody></tbody></table>
         </div>
       </div>
 
@@ -225,7 +226,7 @@
           <button class="btn btn-success" onclick="saveProduct()">Record</button><p id="pm-msg"></p>
         </div>
         <div class="section"><h3>Cleaning Check</h3>
-          <input id="clean-time" type="time" placeholder="Time">
+          <input id="clean-time" type="time">
           <input id="clean-by" placeholder="Checked by">
           <br><label><input type="checkbox" id="c-m"> Machines cleaned</label><br>
           <label><input type="checkbox" id="c-f"> Floor cleaned</label><br>
@@ -234,7 +235,7 @@
           <input id="c-notes" placeholder="Notes" style="margin-top:8px;"><button class="btn" onclick="saveClean()">Save</button><p id="c-msg"></p>
         </div>
         <div class="section"><h3>Safety Check</h3>
-          <input id="safety-time" type="time" placeholder="Time">
+          <input id="safety-time" type="time">
           <input id="safety-by" placeholder="Checked by">
           <br><label><input type="checkbox" id="s-p"> PPE worn</label><br>
           <label><input type="checkbox" id="s-g"> Machine guards in place</label><br>
@@ -348,8 +349,8 @@
     function bulkAdd(){document.getElementById("bulkText").value.trim().split("\n").forEach(l=>{const p=l.split(/[\t,]/).map(x=>x.trim());if(!p[0])return;let wh=p[4]||"Alfa";if(wh.toLowerCase().includes("witt"))wh="Wittion";else if(wh.toLowerCase().includes("jenk"))wh="Jenkins";const q=parseInt(p[5])||1;if(!stock[wh])stock[wh]={};if(!stock[wh][p[0]])stock[wh][p[0]]={qty:0};stock[wh][p[0]].qty+=q;stock[wh][p[0]].gsm=p[1]||"";stock[wh][p[0]].ply=p[2]||"";stock[wh][p[0]].type=p[3]||"";});save();load();document.getElementById("bulk").style.display="none";}
 
     function changeWeek(d){week+=d;renderCal();}
-    function renderCal(){const g=document.getElementById("calGrid");if(!g)return;const today=new Date();const start=new Date(today);start.setDate(today.getDate()-today.getDay()+1+week*7);const days=["Mon","Tue","Wed","Thu","Fri"],times=["07:00","08:00","09:00","10:00"];let h="<div></div>"+days.map((d,i)=>{const dt=new Date(start);dt.setDate(start.getDate()+i);return `<div style="text-align:center;background:#1e3a5f;padding:4px;font-size:12px;">${d}<br>${dt.getDate()}</div>`;}).join("");times.forEach(t=>{h+=`<div style="padding:4px;text-align:right;color:#94a3b8;font-size:11px;">${t}</div>`;for(let i=0;i<5;i++){const dt=new Date(start);dt.setDate(start.getDate()+i);const ds=dt.toISOString().slice(0,10);const bs=dels.filter(x=>x.date===ds&&x.time===t);h+=`<div style="min-height:36px;background:#162a45;padding:2px;">${bs.map(b=>`<div style="background:#1d4ed8;font-size:10px;padding:2px;border-radius:3px;">${b.supplier||b.code}<br>${b.qty}</div>`).join("")}</div>`;}});g.innerHTML=h;document.getElementById("weekLabel").textContent=start.getDate()+"–"+(new Date(start.getTime()+4*86400000)).getDate();const tb=document.querySelector("#calTable tbody");if(tb)tb.innerHTML=dels.slice().reverse().map(d=>`<tr><td>${d.date}</td><td>${d.time||""}</td><td>${d.supplier||""}</td><td>${d.code||""}</td><td>${d.qty}</td><td>${d.warehouse}</td><td>${d.status}</td><td>${d.status==="Booked"?`<button class="btn" onclick="markRec(${d.id})">Received</button>`:"Done"}</td></tr>`).join("");}
-    function bookDelivery(){const date=document.getElementById("cal-date").value,wh=document.getElementById("cal-wh").value;if(!date||!wh)return;dels.push({id:Date.now(),date,time:document.getElementById("cal-time").value,po:document.getElementById("cal-po").value,supplier:document.getElementById("cal-supplier").value,code:document.getElementById("cal-code").value,qty:parseInt(document.getElementById("cal-qty").value)||1,warehouse:wh,status:"Booked"});save();renderCal();load();}
+    function renderCal(){const g=document.getElementById("calGrid");if(!g)return;const today=new Date();const start=new Date(today);start.setDate(today.getDate()-today.getDay()+1+week*7);const days=["Mon","Tue","Wed","Thu","Fri"],times=["07:00","08:00","09:00","10:00"];let h="<div></div>"+days.map((d,i)=>{const dt=new Date(start);dt.setDate(start.getDate()+i);return `<div style="text-align:center;background:#1e3a5f;padding:4px;font-size:12px;">${d}<br>${dt.getDate()}</div>`;}).join("");times.forEach(t=>{h+=`<div style="padding:4px;text-align:right;color:#94a3b8;font-size:11px;">${t}</div>`;for(let i=0;i<5;i++){const dt=new Date(start);dt.setDate(start.getDate()+i);const ds=dt.toISOString().slice(0,10);const bs=dels.filter(x=>x.date===ds&&x.time===t);h+=`<div style="min-height:36px;background:#162a45;padding:2px;">${bs.map(b=>`<div style="background:${b.status==="Received"?"#059669":"#1d4ed8"};font-size:10px;padding:2px;border-radius:3px;">${b.po||b.code||"Delivery"}<br>${b.qty} reels</div>`).join("")}</div>`;}});g.innerHTML=h;document.getElementById("weekLabel").textContent=start.getDate()+"–"+(new Date(start.getTime()+4*86400000)).getDate();const tb=document.querySelector("#calTable tbody");if(tb)tb.innerHTML=dels.slice().reverse().map(d=>`<tr style="background:${d.status==="Received"?"#0d3320":""}"><td>${d.date}</td><td>${d.time||""}</td><td>${d.po||""}</td><td>${d.supplier||""}</td><td>${d.code||""}</td><td>${d.gsm||""}</td><td>${d.qty}</td><td>${d.warehouse}</td><td style="color:${d.status==="Received"?"#34d399":"#fbbf24"}">${d.status}</td><td>${d.status==="Booked"?`<button class="btn" onclick="markRec(${d.id})">Mark Received</button>`:"Done"}</td></tr>`).join("");}
+    function bookDelivery(){const date=document.getElementById("cal-date").value,wh=document.getElementById("cal-wh").value;if(!date||!wh)return;dels.push({id:Date.now(),date,time:document.getElementById("cal-time").value,po:document.getElementById("cal-po").value,supplier:document.getElementById("cal-supplier").value,code:document.getElementById("cal-code").value,gsm:document.getElementById("cal-gsm").value,qty:parseInt(document.getElementById("cal-qty").value)||1,warehouse:wh,status:"Booked"});save();renderCal();load();}
     function markRec(id){const d=dels.find(x=>x.id===id);if(d&&d.status==="Booked"){d.status="Received";if(!stock[d.warehouse])stock[d.warehouse]={};if(!stock[d.warehouse][d.code])stock[d.warehouse][d.code]={qty:0};stock[d.warehouse][d.code].qty+=d.qty;save();renderCal();load();}}
 
     function showLine(n){document.querySelectorAll(".line-panel").forEach(p=>p.style.display="none");document.getElementById("line-"+n).style.display="block";document.querySelectorAll(".line-tab").forEach((t,i)=>t.classList.toggle("active",i+1===n));}
@@ -370,7 +371,7 @@
 
     function repTab(t){["shift","del","prod","chk"].forEach(x=>document.getElementById("rep-"+x).style.display=x===t?"block":"none");document.getElementById("repArea").innerHTML="";}
     function genShift(){const today=document.getElementById("prodDate").value;const se=entries.filter(e=>e.date===today&&e.shift===shift&&!e.type);document.getElementById("repArea").innerHTML="<h4>Shift Report</h4><table><tr><th>Line</th><th>Operator</th><th>Reel</th><th>Tonnage</th><th>Pallets</th><th>Cases</th></tr>"+se.map(e=>`<tr><td>${e.line||""}</td><td>${e.operator||""}</td><td>${e.reel||""}</td><td>${e.tonnage||""}</td><td>${e.pallets||""}</td><td>${e.cases||""}</td></tr>`).join("")+"</table>";}
-    function genDel(){document.getElementById("repArea").innerHTML="<h4>Deliveries</h4><table><tr><th>Date</th><th>Supplier</th><th>Code</th><th>Qty</th><th>Status</th></tr>"+dels.map(d=>`<tr><td>${d.date}</td><td>${d.supplier||""}</td><td>${d.code||""}</td><td>${d.qty}</td><td>${d.status}</td></tr>`).join("")+"</table>";}
+    function genDel(){document.getElementById("repArea").innerHTML="<h4>Deliveries</h4><table><tr><th>Date</th><th>PO</th><th>Supplier</th><th>Code</th><th>GSM</th><th>Qty</th><th>Status</th></tr>"+dels.map(d=>`<tr><td>${d.date}</td><td>${d.po||""}</td><td>${d.supplier||""}</td><td>${d.code||""}</td><td>${d.gsm||""}</td><td>${d.qty}</td><td>${d.status}</td></tr>`).join("")+"</table>";}
     function genProd(){const today=document.getElementById("prodDate").value;const se=entries.filter(e=>e.date===today&&!e.type);let h="<h4>Production by Line</h4><table><tr><th>Line</th><th>Entries</th><th>Tonnage</th><th>Pallets</th></tr>";for(let i=1;i<=4;i++){const le=se.filter(e=>e.line==i);const ton=le.reduce((s,e)=>s+(parseFloat(e.tonnage)||0),0);const pal=le.reduce((s,e)=>s+(parseInt(e.pallets)||0),0);h+=`<tr><td>Line ${i}</td><td>${le.length}</td><td>${ton.toFixed(2)}</td><td>${pal}</td></tr>`;}document.getElementById("repArea").innerHTML=h+"</table>";}
     function genChk(){const today=document.getElementById("prodDate").value;const se=entries.filter(e=>e.date===today&&e.type);document.getElementById("repArea").innerHTML="<h4>Checks & Safety</h4><table><tr><th>Type</th><th>Time</th><th>Checked By</th><th>Details</th></tr>"+se.map(e=>`<tr><td>${e.type}</td><td>${e.time||""}</td><td>${e.checkedBy||""}</td><td>${e.issue||e.comments||""}</td></tr>`).join("")+"</table>";}
 
