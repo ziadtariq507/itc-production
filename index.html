@@ -7,27 +7,30 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   <style>
-    :root { --navy:#0b1526; --card:#162a45; --accent:#2563eb; --success:#059669; --text:#f1f5f9; --muted:#94a3b8; --border:#243b55; }
+    :root { --navy:#0b1526; --navy-light:#111e33; --card:#162a45; --accent:#2563eb; --success:#059669; --text:#f1f5f9; --muted:#94a3b8; --border:#243b55; }
     * { box-sizing:border-box; margin:0; padding:0; }
-    body { font-family:system-ui,sans-serif; background:var(--navy); color:var(--text); }
+    body { font-family:'Inter',system-ui,sans-serif; background:var(--navy); color:var(--text); }
     .login-screen { position:fixed; inset:0; background:var(--navy); display:flex; align-items:center; justify-content:center; z-index:1000; }
-    .login-box { background:var(--card); padding:40px; border-radius:16px; width:100%; max-width:380px; }
+    .login-box { background:var(--card); padding:40px; border-radius:16px; width:100%; max-width:400px; }
     .login-box h1 { text-align:center; margin-bottom:20px; }
     .login-box input { width:100%; padding:12px; margin-bottom:12px; border-radius:8px; border:1px solid var(--border); background:var(--navy); color:white; }
     .btn { background:var(--accent); color:white; border:none; padding:10px 16px; border-radius:8px; cursor:pointer; font-weight:600; }
     .btn-success { background:var(--success); }
     .btn-secondary { background:#475569; }
-    .sidebar { width:220px; background:#111e33; padding:20px 0; border-right:1px solid var(--border); min-height:100vh; position:fixed; }
-    .sidebar a { display:block; padding:12px 20px; color:var(--muted); text-decoration:none; }
-    .sidebar a:hover, .sidebar a.active { background:rgba(37,99,235,0.15); color:white; }
-    .main-content { margin-left:220px; padding:24px; }
+    .sidebar { width:230px; background:var(--navy-light); padding:20px 0; border-right:1px solid var(--border); min-height:100vh; position:fixed; }
+    .sidebar a { display:block; padding:12px 22px; color:var(--muted); text-decoration:none; font-weight:500; }
+    .sidebar a:hover, .sidebar a.active { background:rgba(37,99,235,0.12); color:white; }
+    .main-content { margin-left:230px; padding:24px; }
     .section-hidden { display:none; }
     .section { background:var(--card); border-radius:12px; padding:20px; margin-bottom:16px; }
-    .stock-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
-    .stock-card { background:var(--card); padding:16px; border-radius:12px; }
+    .stock-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; margin-bottom:16px; }
+    .stock-card { background:var(--card); padding:16px; border-radius:12px; border:1px solid var(--border); }
     input, select, textarea { padding:8px; border-radius:6px; border:1px solid var(--border); background:var(--navy); color:white; }
-    table { width:100%; border-collapse:collapse; margin-top:10px; }
+    table { width:100%; border-collapse:collapse; margin-top:10px; font-size:13px; }
     th, td { padding:8px; text-align:left; border-bottom:1px solid var(--border); }
+    .line-tabs { display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap; }
+    .line-tab { padding:10px 16px; border-radius:8px; background:#1e3a5f; cursor:pointer; }
+    .line-tab.active { background:var(--accent); }
     @media (max-width:800px) { .sidebar { width:100%; position:relative; } .main-content { margin-left:0; } }
   </style>
 </head>
@@ -44,13 +47,14 @@
 
   <div id="mainApp" style="display:none;">
     <div class="sidebar">
-      <div style="padding:0 20px 16px; font-weight:700; font-size:18px;">ITC Production</div>
+      <div style="padding:0 22px 16px; font-weight:700; font-size:18px;">ITC Production</div>
       <a href="#" onclick="showSection('dashboard')" class="active">Dashboard</a>
       <a href="#" onclick="showSection('goods')">Goods In</a>
       <a href="#" onclick="showSection('calendar')">Goods In Calendar</a>
       <a href="#" onclick="showSection('stock')">Stock</a>
       <a href="#" onclick="showSection('production')">Production</a>
       <a href="#" onclick="showSection('reports')">Reports</a>
+      <a href="#" onclick="showSection('users')">Users</a>
       <a href="#" onclick="logout()">Logout</a>
     </div>
     <div class="main-content">
@@ -61,7 +65,14 @@
           <div class="stock-card"><strong>Today Entries</strong><div id="dash-today" style="font-size:28px; font-weight:700;">0</div></div>
           <div class="stock-card"><strong>Stock Value</strong><div id="dash-value" style="font-size:24px; font-weight:700; color:#059669;">£0</div></div>
         </div>
-        <div class="section"><h3>Line Performance</h3><canvas id="lineChart" height="90"></canvas></div>
+        <div class="section">
+          <h3>This Week Incoming Deliveries</h3>
+          <div id="weekDel" style="display:grid; grid-template-columns:repeat(7,1fr); gap:8px; text-align:center; margin-top:10px;"></div>
+        </div>
+        <div class="section">
+          <h3>Line Performance (Today)</h3>
+          <canvas id="lineChart" height="100"></canvas>
+        </div>
       </div>
 
       <div id="section-goods" class="section-hidden">
@@ -114,49 +125,113 @@
         <div class="section"><h3>All Stock</h3><table id="stockTable"><thead><tr><th>Code</th><th>GSM</th><th>Ply</th><th>Type</th><th>Warehouse</th><th>Qty</th><th>Price</th></tr></thead><tbody></tbody></table></div>
       </div>
 
+      <div id="section-users" class="section-hidden">
+        <div class="section">
+          <h3>Users</h3>
+          <table>
+            <tr><th>Username</th><th>Role</th><th>Password</th></tr>
+            <tr><td>admin</td><td>Administrator</td><td>admin2026</td></tr>
+            <tr><td>day1</td><td>Day Supervisor</td><td>dayshift1</td></tr>
+            <tr><td>day2</td><td>Day Supervisor</td><td>dayshift2</td></tr>
+            <tr><td>night1</td><td>Night Supervisor</td><td>nightshift1</td></tr>
+            <tr><td>night2</td><td>Night Supervisor</td><td>nightshift2</td></tr>
+          </table>
+          <p style="margin-top:12px; color:var(--muted);">Operators ask their supervisor to log in.</p>
+        </div>
+      </div>
+
       <div id="section-production" class="section-hidden">
         <div class="section">
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <input id="opName" placeholder="Operator">
-            <input id="supName" placeholder="Supervisor">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+            <input id="opName" placeholder="Operator Name">
+            <input id="supName" placeholder="Supervisor Name">
             <input type="date" id="prodDate">
             <span id="shiftBadge" class="btn">Day Shift</span>
             <button class="btn" onclick="toggleShift()">Switch Shift</button>
           </div>
-          <select id="lineSel" onchange="filterLines()" style="margin-top:10px;"><option value="all">All Lines</option><option value="1">Line 1</option><option value="2">Line 2</option><option value="3">Line 3</option><option value="4">Line 4</option></select>
+          <div class="line-tabs">
+            <div class="line-tab active" onclick="showLine(1)">Line 1</div>
+            <div class="line-tab" onclick="showLine(2)">Line 2</div>
+            <div class="line-tab" onclick="showLine(3)">Line 3</div>
+            <div class="line-tab" onclick="showLine(4)">Line 4</div>
+          </div>
         </div>
-        <div id="lines" style="display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:12px;">
-          <div class="section" data-line="1"><h3>Line 1</h3><input id="l1-scan" placeholder="Reel Code"><button class="btn" onclick="scan(1)">Scan</button></div>
-          <div class="section" data-line="2"><h3>Line 2</h3><input id="l2-scan" placeholder="Reel Code"><button class="btn" onclick="scan(2)">Scan</button></div>
-          <div class="section" data-line="3"><h3>Line 3</h3><input id="l3-scan" placeholder="Reel Code"><button class="btn" onclick="scan(3)">Scan</button></div>
-          <div class="section" data-line="4"><h3>Line 4</h3><input id="l4-scan" placeholder="Reel Code"><button class="btn" onclick="scan(4)">Scan</button></div>
+
+        <div id="line-1" class="line-panel">
+          <div class="section"><h3>Line 1 – Reel Entry</h3>
+            <input id="l1-scan" placeholder="Scan / Enter Reel Code" style="width:100%; margin-bottom:8px;">
+            <input id="l1-product" placeholder="Product Type">
+            <input id="l1-code" placeholder="Product Code">
+            <input id="l1-ton" type="number" placeholder="Tonnage used" step="0.01">
+            <input id="l1-pal" type="number" placeholder="Pallets made">
+            <input id="l1-cas" type="number" placeholder="Cases made">
+            <input id="l1-issue" placeholder="Issue / Downtime">
+            <button class="btn" onclick="recordLine(1)" style="margin-top:8px;">Record Entry</button>
+          </div>
         </div>
+        <div id="line-2" class="line-panel" style="display:none;">
+          <div class="section"><h3>Line 2 – Reel Entry</h3>
+            <input id="l2-scan" placeholder="Scan / Enter Reel Code" style="width:100%; margin-bottom:8px;">
+            <input id="l2-product" placeholder="Product Type">
+            <input id="l2-code" placeholder="Product Code">
+            <input id="l2-ton" type="number" placeholder="Tonnage used" step="0.01">
+            <input id="l2-pal" type="number" placeholder="Pallets made">
+            <input id="l2-cas" type="number" placeholder="Cases made">
+            <input id="l2-issue" placeholder="Issue / Downtime">
+            <button class="btn" onclick="recordLine(2)" style="margin-top:8px;">Record Entry</button>
+          </div>
+        </div>
+        <div id="line-3" class="line-panel" style="display:none;">
+          <div class="section"><h3>Line 3 – Reel Entry</h3>
+            <input id="l3-scan" placeholder="Scan / Enter Reel Code" style="width:100%; margin-bottom:8px;">
+            <input id="l3-product" placeholder="Product Type">
+            <input id="l3-code" placeholder="Product Code">
+            <input id="l3-ton" type="number" placeholder="Tonnage used" step="0.01">
+            <input id="l3-pal" type="number" placeholder="Pallets made">
+            <input id="l3-cas" type="number" placeholder="Cases made">
+            <input id="l3-issue" placeholder="Issue / Downtime">
+            <button class="btn" onclick="recordLine(3)" style="margin-top:8px;">Record Entry</button>
+          </div>
+        </div>
+        <div id="line-4" class="line-panel" style="display:none;">
+          <div class="section"><h3>Line 4 – Reel Entry</h3>
+            <input id="l4-scan" placeholder="Scan / Enter Reel Code" style="width:100%; margin-bottom:8px;">
+            <input id="l4-product" placeholder="Product Type">
+            <input id="l4-code" placeholder="Product Code">
+            <input id="l4-ton" type="number" placeholder="Tonnage used" step="0.01">
+            <input id="l4-pal" type="number" placeholder="Pallets made">
+            <input id="l4-cas" type="number" placeholder="Cases made">
+            <input id="l4-issue" placeholder="Issue / Downtime">
+            <button class="btn" onclick="recordLine(4)" style="margin-top:8px;">Record Entry</button>
+          </div>
+        </div>
+
         <div class="section"><h3>Product Made</h3>
           <select id="pm-line"><option>1</option><option>2</option><option>3</option><option>4</option></select>
-          <select id="pm-prod"><option>Toilet Rolls</option><option>Kitchen Towels</option><option>Facial</option><option>Napkins</option></select>
-          <input id="pm-code" placeholder="Code"><input id="pm-qty" type="number" placeholder="Qty">
-          <button class="btn btn-success" onclick="saveProduct()">Save</button><p id="pm-msg"></p>
+          <select id="pm-prod"><option>Toilet Rolls</option><option>Kitchen Towels</option><option>Facial Tissues</option><option>Napkins</option><option>Industrial</option></select>
+          <input id="pm-code" placeholder="Product Code"><input id="pm-qty" type="number" placeholder="Quantity">
+          <button class="btn btn-success" onclick="saveProduct()">Record</button><p id="pm-msg"></p>
         </div>
-        <div class="section"><h3>Cleaning</h3>
-          <label><input type="checkbox" id="c-m"> Machines</label>
-          <label><input type="checkbox" id="c-f"> Floor</label>
-          <label><input type="checkbox" id="c-a"> Area</label>
-          <label><input type="checkbox" id="c-w"> Waste</label>
-          <input id="c-notes" placeholder="Notes"><button class="btn" onclick="saveClean()">Save</button><p id="c-msg"></p>
+        <div class="section"><h3>Cleaning Check</h3>
+          <label><input type="checkbox" id="c-m"> Machines cleaned</label><br>
+          <label><input type="checkbox" id="c-f"> Floor cleaned</label><br>
+          <label><input type="checkbox" id="c-a"> Work area tidy</label><br>
+          <label><input type="checkbox" id="c-w"> Waste removed</label><br>
+          <input id="c-notes" placeholder="Notes" style="margin-top:8px;"><button class="btn" onclick="saveClean()">Save</button><p id="c-msg"></p>
         </div>
-        <div class="section"><h3>Safety</h3>
-          <label><input type="checkbox" id="s-p"> PPE</label>
-          <label><input type="checkbox" id="s-g"> Guards</label>
-          <label><input type="checkbox" id="s-e"> Emergency</label>
-          <label><input type="checkbox" id="s-h"> No hazards</label>
-          <input id="s-notes" placeholder="Notes"><button class="btn" onclick="saveSafety()">Save</button><p id="s-msg"></p>
+        <div class="section"><h3>Safety Check</h3>
+          <label><input type="checkbox" id="s-p"> PPE worn</label><br>
+          <label><input type="checkbox" id="s-g"> Machine guards in place</label><br>
+          <label><input type="checkbox" id="s-e"> Emergency stops checked</label><br>
+          <label><input type="checkbox" id="s-h"> No hazards present</label><br>
+          <input id="s-notes" placeholder="Notes" style="margin-top:8px;"><button class="btn" onclick="saveSafety()">Save</button><p id="s-msg"></p>
         </div>
         <div class="section"><h3>Production Check Sheet</h3>
           <input id="pcs-sup" placeholder="Supervisor"><input id="pcs-op" placeholder="Operator">
-          <p style="margin:8px 0;">Quality (08:00 / 12:00 / 04:00)</p>
-          <input id="pcs-c08" placeholder="Code 08:00"><input id="pcs-c12" placeholder="Code 12:00"><input id="pcs-c04" placeholder="Code 04:00">
-          <select id="pcs-floor"><option>Yes</option><option>No</option></select> Floor clear
-          <textarea id="pcs-com" placeholder="Comments" style="width:100%; margin-top:8px;"></textarea>
+          <p style="margin:8px 0;">Quality checks (08:00 / 12:00 / 04:00)</p>
+          <input id="pcs-c08" placeholder="Product Code 08:00"><input id="pcs-c12" placeholder="Product Code 12:00"><input id="pcs-c04" placeholder="Product Code 04:00"><br>
+          <select id="pcs-floor" style="margin-top:8px;"><option>Yes</option><option>No</option></select> Floor free of debris
+          <textarea id="pcs-com" placeholder="Comments / Corrective Actions" style="width:100%; margin-top:8px;"></textarea>
           <button class="btn btn-success" onclick="saveSheet()">Save Check Sheet</button><p id="pcs-msg"></p>
         </div>
       </div>
@@ -164,10 +239,12 @@
       <div id="section-reports" class="section-hidden">
         <div class="section">
           <h3>Reports</h3>
-          <button class="btn" onclick="repTab('shift')">Shift</button>
-          <button class="btn btn-secondary" onclick="repTab('del')">Deliveries</button>
-          <button class="btn btn-secondary" onclick="repTab('prod')">Production</button>
-          <button class="btn btn-secondary" onclick="repTab('chk')">Checks</button>
+          <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
+            <button class="btn" onclick="repTab('shift')">Shift Report</button>
+            <button class="btn btn-secondary" onclick="repTab('del')">Incoming Deliveries</button>
+            <button class="btn btn-secondary" onclick="repTab('prod')">Production by Line</button>
+            <button class="btn btn-secondary" onclick="repTab('chk')">Checks & Safety</button>
+          </div>
           <div id="rep-shift"><button class="btn btn-success" onclick="genShift()">Generate Shift Report</button></div>
           <div id="rep-del" style="display:none;"><button class="btn btn-success" onclick="genDel()">Generate Delivery Report</button></div>
           <div id="rep-prod" style="display:none;"><button class="btn btn-success" onclick="genProd()">Generate Production Report</button></div>
@@ -183,7 +260,7 @@
     let shift="Day", entries=JSON.parse(localStorage.getItem("e")||"[]"), stock=JSON.parse(localStorage.getItem("s")||'{"Alfa":{},"Wittion":{},"Jenkins":{}}'), dels=JSON.parse(localStorage.getItem("d")||"[]"), week=0;
     document.getElementById("prodDate").valueAsDate = new Date();
 
-    function showSection(n){["dashboard","goods","calendar","stock","production","reports"].forEach(s=>document.getElementById("section-"+s).classList.toggle("section-hidden",s!==n));}
+    function showSection(n){["dashboard","goods","calendar","stock","production","reports","users"].forEach(s=>{const el=document.getElementById("section-"+s);if(el)el.classList.toggle("section-hidden",s!==n);});}
     function doLogin(){const u=document.getElementById("loginUser").value.trim(),p=document.getElementById("loginPass").value;if(USERS[u]===p){document.getElementById("loginScreen").style.display="none";document.getElementById("mainApp").style.display="block";localStorage.setItem("u",u);load();renderCal();showSection("dashboard");}else document.getElementById("loginError").textContent="Wrong login";}
     function logout(){localStorage.removeItem("u");location.reload();}
     if(localStorage.getItem("u")){document.getElementById("loginScreen").style.display="none";document.getElementById("mainApp").style.display="block";load();renderCal();}
@@ -194,19 +271,25 @@
       document.getElementById("dash-total").textContent=t;document.getElementById("dash-value").textContent="£"+v.toFixed(0);
       const today=document.getElementById("prodDate").value;document.getElementById("dash-today").textContent=entries.filter(e=>e.date===today).length;
       const tb=document.querySelector("#stockTable tbody");if(tb){let r="";["Alfa","Wittion","Jenkins"].forEach(wh=>Object.entries(stock[wh]||{}).forEach(([c,d])=>r+=`<tr><td>${c}</td><td>${d.gsm||""}</td><td>${d.ply||""}</td><td>${d.type||""}</td><td>${wh}</td><td>${d.qty}</td><td>${d.price||""}</td></tr>`));tb.innerHTML=r||"<tr><td colspan=7>None</td></tr>";}
-      const c=document.getElementById("lineChart");if(c&&typeof Chart!=="undefined"){const se=entries.filter(e=>e.date===today);const data=[1,2,3,4].map(i=>se.filter(e=>e.line==i).length);if(window.lc)window.lc.destroy();window.lc=new Chart(c,{type:"bar",data:{labels:["L1","L2","L3","L4"],datasets:[{data,backgroundColor:"#2563eb"}]},options:{plugins:{legend:{display:false}}}});}
+      renderWeek();renderChart();
     }
+    function renderWeek(){
+      const el=document.getElementById("weekDel");if(!el)return;
+      const days=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];const today=new Date();const start=new Date(today);start.setDate(today.getDate()-today.getDay()+1);
+      let h="";for(let i=0;i<7;i++){const d=new Date(start);d.setDate(start.getDate()+i);const ds=d.toISOString().slice(0,10);const c=dels.filter(x=>x.date===ds&&x.status==="Booked").length;h+=`<div style="background:#1e3a5f;padding:8px;border-radius:8px;"><strong>${days[i]}</strong><br>${c}</div>`;}el.innerHTML=h;
+    }
+    function renderChart(){const c=document.getElementById("lineChart");if(!c||typeof Chart==="undefined")return;const today=document.getElementById("prodDate").value;const se=entries.filter(e=>e.date===today);const data=[1,2,3,4].map(i=>se.filter(e=>e.line==i).length);if(window.lc)window.lc.destroy();window.lc=new Chart(c,{type:"bar",data:{labels:["Line 1","Line 2","Line 3","Line 4"],datasets:[{label:"Entries",data,backgroundColor:"#2563eb"}]},options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}});}
 
     function addGoodsIn(){const code=document.getElementById("gi-code").value.trim(),wh=document.getElementById("gi-wh").value;if(!code||!wh)return;const q=parseInt(document.getElementById("gi-qty").value)||1;if(!stock[wh])stock[wh]={};if(!stock[wh][code])stock[wh][code]={qty:0};stock[wh][code].qty+=q;stock[wh][code].gsm=document.getElementById("gi-gsm").value;stock[wh][code].ply=document.getElementById("gi-ply").value;stock[wh][code].type=document.getElementById("gi-type").value;stock[wh][code].price=document.getElementById("gi-price").value;save();load();document.getElementById("gi-msg").textContent="Added";}
     function bulkAdd(){document.getElementById("bulkText").value.trim().split("\n").forEach(l=>{const p=l.split(/[\t,]/).map(x=>x.trim());if(!p[0])return;let wh=p[4]||"Alfa";if(wh.toLowerCase().includes("witt"))wh="Wittion";else if(wh.toLowerCase().includes("jenk"))wh="Jenkins";const q=parseInt(p[5])||1;if(!stock[wh])stock[wh]={};if(!stock[wh][p[0]])stock[wh][p[0]]={qty:0};stock[wh][p[0]].qty+=q;stock[wh][p[0]].gsm=p[1]||"";stock[wh][p[0]].ply=p[2]||"";stock[wh][p[0]].type=p[3]||"";});save();load();document.getElementById("bulk").style.display="none";}
 
     function changeWeek(d){week+=d;renderCal();}
     function renderCal(){const g=document.getElementById("calGrid");if(!g)return;const today=new Date();const start=new Date(today);start.setDate(today.getDate()-today.getDay()+1+week*7);const days=["Mon","Tue","Wed","Thu","Fri"],times=["07:00","08:00","09:00","10:00"];let h="<div></div>"+days.map((d,i)=>{const dt=new Date(start);dt.setDate(start.getDate()+i);return `<div style="text-align:center;background:#1e3a5f;padding:4px;font-size:12px;">${d}<br>${dt.getDate()}</div>`;}).join("");times.forEach(t=>{h+=`<div style="padding:4px;text-align:right;color:#94a3b8;font-size:11px;">${t}</div>`;for(let i=0;i<5;i++){const dt=new Date(start);dt.setDate(start.getDate()+i);const ds=dt.toISOString().slice(0,10);const bs=dels.filter(x=>x.date===ds&&x.time===t);h+=`<div style="min-height:36px;background:#162a45;padding:2px;">${bs.map(b=>`<div style="background:#1d4ed8;font-size:10px;padding:2px;border-radius:3px;">${b.supplier||b.code}<br>${b.qty}</div>`).join("")}</div>`;}});g.innerHTML=h;document.getElementById("weekLabel").textContent=start.getDate()+"–"+(new Date(start.getTime()+4*86400000)).getDate();const tb=document.querySelector("#calTable tbody");if(tb)tb.innerHTML=dels.slice().reverse().map(d=>`<tr><td>${d.date}</td><td>${d.time||""}</td><td>${d.supplier||""}</td><td>${d.code||""}</td><td>${d.qty}</td><td>${d.warehouse}</td><td>${d.status}</td><td>${d.status==="Booked"?`<button class="btn" onclick="markRec(${d.id})">Received</button>`:"Done"}</td></tr>`).join("");}
-    function bookDelivery(){const date=document.getElementById("cal-date").value,wh=document.getElementById("cal-wh").value;if(!date||!wh)return;dels.push({id:Date.now(),date,time:document.getElementById("cal-time").value,po:document.getElementById("cal-po").value,supplier:document.getElementById("cal-supplier").value,code:document.getElementById("cal-code").value,qty:parseInt(document.getElementById("cal-qty").value)||1,warehouse:wh,status:"Booked"});save();renderCal();}
+    function bookDelivery(){const date=document.getElementById("cal-date").value,wh=document.getElementById("cal-wh").value;if(!date||!wh)return;dels.push({id:Date.now(),date,time:document.getElementById("cal-time").value,po:document.getElementById("cal-po").value,supplier:document.getElementById("cal-supplier").value,code:document.getElementById("cal-code").value,qty:parseInt(document.getElementById("cal-qty").value)||1,warehouse:wh,status:"Booked"});save();renderCal();load();}
     function markRec(id){const d=dels.find(x=>x.id===id);if(d&&d.status==="Booked"){d.status="Received";if(!stock[d.warehouse])stock[d.warehouse]={};if(!stock[d.warehouse][d.code])stock[d.warehouse][d.code]={qty:0};stock[d.warehouse][d.code].qty+=d.qty;save();renderCal();load();}}
 
-    function filterLines(){const v=document.getElementById("lineSel").value;document.querySelectorAll("#lines .section").forEach(c=>c.style.display=(v==="all"||c.dataset.line===v)?"block":"none");}
-    function scan(l){const code=document.getElementById("l"+l+"-scan").value.trim();if(!code)return;entries.push({date:document.getElementById("prodDate").value,shift,line:l,operator:document.getElementById("opName").value||"Unknown",reel:code});document.getElementById("l"+l+"-scan").value="";save();load();}
+    function showLine(n){document.querySelectorAll(".line-panel").forEach(p=>p.style.display="none");document.getElementById("line-"+n).style.display="block";document.querySelectorAll(".line-tab").forEach((t,i)=>t.classList.toggle("active",i+1===n));}
+    function recordLine(l){const code=document.getElementById("l"+l+"-scan").value.trim();if(!code)return;entries.push({date:document.getElementById("prodDate").value,shift,line:l,operator:document.getElementById("opName").value||"Unknown",reel:code,product:document.getElementById("l"+l+"-product").value,productcode:document.getElementById("l"+l+"-code").value,tonnage:document.getElementById("l"+l+"-ton").value,pallets:document.getElementById("l"+l+"-pal").value,cases:document.getElementById("l"+l+"-cas").value,issue:document.getElementById("l"+l+"-issue").value});["scan","product","code","ton","pal","cas","issue"].forEach(f=>document.getElementById("l"+l+"-"+f).value="");save();load();}
     function toggleShift(){shift=shift==="Day"?"Night":"Day";document.getElementById("shiftBadge").textContent=shift+" Shift";}
     function saveProduct(){entries.push({date:document.getElementById("prodDate").value,shift,line:document.getElementById("pm-line").value,product:document.getElementById("pm-prod").value,productcode:document.getElementById("pm-code").value,pallets:document.getElementById("pm-qty").value,type:"product"});save();document.getElementById("pm-msg").textContent="Saved";}
     function saveClean(){entries.push({date:document.getElementById("prodDate").value,shift,type:"cleaning",issue:["m","f","a","w"].filter(id=>document.getElementById("c-"+id).checked).join(",")+" "+document.getElementById("c-notes").value});save();document.getElementById("c-msg").textContent="Saved";}
@@ -214,10 +297,10 @@
     function saveSheet(){entries.push({date:document.getElementById("prodDate").value,shift,type:"sheet",supervisor:document.getElementById("pcs-sup").value,operator:document.getElementById("pcs-op").value,comments:document.getElementById("pcs-com").value});save();document.getElementById("pcs-msg").textContent="Saved";}
 
     function repTab(t){["shift","del","prod","chk"].forEach(x=>document.getElementById("rep-"+x).style.display=x===t?"block":"none");document.getElementById("repArea").innerHTML="";}
-    function genShift(){const today=document.getElementById("prodDate").value;const se=entries.filter(e=>e.date===today&&e.shift===shift&&!e.type);document.getElementById("repArea").innerHTML="<h4>Shift</h4><table><tr><th>Line</th><th>Operator</th><th>Reel</th></tr>"+se.map(e=>`<tr><td>${e.line||""}</td><td>${e.operator||""}</td><td>${e.reel||""}</td></tr>`).join("")+"</table>";}
-    function genDel(){document.getElementById("repArea").innerHTML="<h4>Deliveries</h4><table><tr><th>Date</th><th>Supplier</th><th>Qty</th><th>Status</th></tr>"+dels.map(d=>`<tr><td>${d.date}</td><td>${d.supplier||""}</td><td>${d.qty}</td><td>${d.status}</td></tr>`).join("")+"</table>";}
-    function genProd(){const today=document.getElementById("prodDate").value;const se=entries.filter(e=>e.date===today);let h="<h4>Production</h4><table><tr><th>Line</th><th>Count</th></tr>";for(let i=1;i<=4;i++)h+=`<tr><td>Line ${i}</td><td>${se.filter(e=>e.line==i).length}</td></tr>`;document.getElementById("repArea").innerHTML=h+"</table>";}
-    function genChk(){const today=document.getElementById("prodDate").value;const se=entries.filter(e=>e.date===today&&e.type);document.getElementById("repArea").innerHTML="<h4>Checks</h4><table><tr><th>Type</th><th>Details</th></tr>"+se.map(e=>`<tr><td>${e.type}</td><td>${e.issue||e.comments||""}</td></tr>`).join("")+"</table>";}
+    function genShift(){const today=document.getElementById("prodDate").value;const se=entries.filter(e=>e.date===today&&e.shift===shift&&!e.type);document.getElementById("repArea").innerHTML="<h4>Shift Report</h4><table><tr><th>Line</th><th>Operator</th><th>Reel</th><th>Tonnage</th><th>Pallets</th><th>Cases</th></tr>"+se.map(e=>`<tr><td>${e.line||""}</td><td>${e.operator||""}</td><td>${e.reel||""}</td><td>${e.tonnage||""}</td><td>${e.pallets||""}</td><td>${e.cases||""}</td></tr>`).join("")+"</table>";}
+    function genDel(){document.getElementById("repArea").innerHTML="<h4>Deliveries</h4><table><tr><th>Date</th><th>Supplier</th><th>Code</th><th>Qty</th><th>Status</th></tr>"+dels.map(d=>`<tr><td>${d.date}</td><td>${d.supplier||""}</td><td>${d.code||""}</td><td>${d.qty}</td><td>${d.status}</td></tr>`).join("")+"</table>";}
+    function genProd(){const today=document.getElementById("prodDate").value;const se=entries.filter(e=>e.date===today&&!e.type);let h="<h4>Production by Line</h4><table><tr><th>Line</th><th>Entries</th><th>Tonnage</th><th>Pallets</th></tr>";for(let i=1;i<=4;i++){const le=se.filter(e=>e.line==i);const ton=le.reduce((s,e)=>s+(parseFloat(e.tonnage)||0),0);const pal=le.reduce((s,e)=>s+(parseInt(e.pallets)||0),0);h+=`<tr><td>Line ${i}</td><td>${le.length}</td><td>${ton.toFixed(2)}</td><td>${pal}</td></tr>`;}document.getElementById("repArea").innerHTML=h+"</table>";}
+    function genChk(){const today=document.getElementById("prodDate").value;const se=entries.filter(e=>e.date===today&&e.type);document.getElementById("repArea").innerHTML="<h4>Checks & Safety</h4><table><tr><th>Type</th><th>Details</th></tr>"+se.map(e=>`<tr><td>${e.type}</td><td>${e.issue||e.comments||""}</td></tr>`).join("")+"</table>";}
 
     load();renderCal();
   </script>
