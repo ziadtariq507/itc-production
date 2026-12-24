@@ -94,6 +94,30 @@
         </div>
       </div>
 
+      <div class="section" id="goodsInSection">
+        <h3>Goods In – Add New Reels</h3>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:10px; margin-bottom:12px;">
+          <input type="text" id="gi-po" placeholder="PO Number">
+          <input type="text" id="gi-supplier" placeholder="Supplier">
+          <input type="text" id="gi-code" placeholder="Product Code (ReelCode)">
+          <input type="number" id="gi-gsm" placeholder="GSM" step="0.1">
+          <input type="number" id="gi-ply" placeholder="Ply">
+          <input type="text" id="gi-type" placeholder="Type">
+          <input type="number" id="gi-weight" placeholder="Weight (kg)" step="0.01">
+          <input type="number" id="gi-price" placeholder="Price per ton" step="0.01">
+          <select id="gi-warehouse">
+            <option value="">Warehouse</option>
+            <option value="Alfa">Alfa</option>
+            <option value="Wittion">Wittion Mill</option>
+            <option value="Jenkins">Jenkins</option>
+          </select>
+          <input type="number" id="gi-qty" placeholder="Quantity" value="1">
+          <input type="date" id="gi-received">
+        </div>
+        <button class="btn btn-success" onclick="addGoodsIn()">Add Reel to Stock</button>
+        <p id="gi-message" style="margin-top:8px; font-size:13px;"></p>
+      </div>
+
       <div class="lines-grid">
         <div class="line-card">
           <h2>Line 1</h2>
@@ -203,14 +227,14 @@
 
   <script>
     const POWER_AUTOMATE_URL = "https://defaultd7490ed6b9e94340bd3e8b24fb944d.c2.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/06/workflows/a061647f897a4abc9174b02f2e0e60bb/triggers/manual/paths/invoke?api-version=1";
-    const SHEET_ID = "1Y3seocMaG2y-DH4kMvfbv_Ng_w_oimXGDcgDDS2YCTA";
-    const STOCK_CSV = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv`;
     const USERS = { "admin":"admin2026", "day1":"dayshift1", "day2":"dayshift2", "night1":"nightshift1", "night2":"nightshift2" };
     let currentShift = "Day";
     let entries = JSON.parse(localStorage.getItem("itcEntries") || "[]");
     let approved = JSON.parse(localStorage.getItem("itcApproved") || "{}");
+    let stockData = JSON.parse(localStorage.getItem("itcStock") || '{"Alfa":{},"Wittion":{},"Jenkins":{}}');
 
     document.getElementById("prodDate").valueAsDate = new Date();
+    document.getElementById("gi-received").valueAsDate = new Date();
 
     function doLogin() {
       const u = document.getElementById("loginUser").value.trim();
@@ -232,48 +256,66 @@
       loadStock();
     }
 
-    function save() { localStorage.setItem("itcEntries", JSON.stringify(entries)); localStorage.setItem("itcApproved", JSON.stringify(approved)); }
+    function save() { 
+      localStorage.setItem("itcEntries", JSON.stringify(entries)); 
+      localStorage.setItem("itcApproved", JSON.stringify(approved)); 
+      localStorage.setItem("itcStock", JSON.stringify(stockData));
+    }
     function getOp() { return document.getElementById("operatorName").value.trim() || "Unknown"; }
     function getSup() { return document.getElementById("supervisorName").value.trim() || ""; }
     function getDate() { return document.getElementById("prodDate").value; }
     function key() { return getDate() + "-" + currentShift; }
 
-    async function loadStock() {
-      try {
-        const res = await fetch(STOCK_CSV);
-        const text = await res.text();
-        const lines = text.trim().split("\n").slice(1);
-        const stock = { Alfa: {}, Wittion: {}, Jenkins: {} };
-        lines.forEach(line => {
-          const c = line.split(",").map(x => x.trim().replace(/^"|"$/g, ""));
-          if (c.length < 15) return;
-          const code = c[3];
-          const gsm = c[6] || "";
-          const ply = c[7] || "";
-          const type = c[8] || "";
-          const wh = (c[14] || "").toLowerCase();
-          const qty = parseInt(c[16]) || 1;
-          if (!code) return;
-          let key = null;
-          if (wh.includes("alfa")) key = "Alfa";
-          else if (wh.includes("witt")) key = "Wittion";
-          else if (wh.includes("jenk")) key = "Jenkins";
-          if (key) {
-            if (!stock[key][code]) stock[key][code] = { gsm, ply, type, qty: 0 };
-            stock[key][code].qty += qty;
-          }
-        });
-        function render(id, obj) {
-          const tbody = document.querySelector("#" + id + " tbody");
-          const rows = Object.entries(obj);
-          tbody.innerHTML = rows.length
-            ? rows.map(([code, d]) => `<tr><td>${code}</td><td>${d.gsm}</td><td>${d.ply}</td><td>${d.type}</td><td><strong>${d.qty}</strong></td></tr>`).join("")
-            : `<tr><td colspan="5">No reels</td></tr>`;
-        }
-        render("stock-alfa", stock.Alfa);
-        render("stock-wittion", stock.Wittion);
-        render("stock-jenkins", stock.Jenkins);
-      } catch (e) { console.log(e); }
+    function loadStock() {
+      function render(id, warehouse) {
+        const tbody = document.querySelector("#" + id + " tbody");
+        const data = stockData[warehouse] || {};
+        const rows = Object.entries(data);
+        tbody.innerHTML = rows.length
+          ? rows.map(([code, d]) => `<tr><td>${code}</td><td>${d.gsm||""}</td><td>${d.ply||""}</td><td>${d.type||""}</td><td><strong>${d.qty}</strong></td></tr>`).join("")
+          : `<tr><td colspan="5">No reels</td></tr>`;
+      }
+      render("stock-alfa", "Alfa");
+      render("stock-wittion", "Wittion");
+      render("stock-jenkins", "Jenkins");
+    }
+
+    function addGoodsIn() {
+      const po = document.getElementById("gi-po").value.trim();
+      const supplier = document.getElementById("gi-supplier").value.trim();
+      const code = document.getElementById("gi-code").value.trim();
+      const gsm = document.getElementById("gi-gsm").value.trim();
+      const ply = document.getElementById("gi-ply").value.trim();
+      const type = document.getElementById("gi-type").value.trim();
+      const weight = document.getElementById("gi-weight").value.trim();
+      const price = document.getElementById("gi-price").value.trim();
+      const warehouse = document.getElementById("gi-warehouse").value;
+      const qty = parseInt(document.getElementById("gi-qty").value) || 1;
+      const received = document.getElementById("gi-received").value;
+
+      if (!code || !warehouse) {
+        document.getElementById("gi-message").textContent = "Product Code and Warehouse are required.";
+        document.getElementById("gi-message").style.color = "#ef4444";
+        return;
+      }
+
+      if (!stockData[warehouse]) stockData[warehouse] = {};
+      if (!stockData[warehouse][code]) {
+        stockData[warehouse][code] = { gsm, ply, type, qty: 0, po, supplier, weight, price, received };
+      }
+      stockData[warehouse][code].qty += qty;
+
+      save();
+      loadStock();
+
+      document.getElementById("gi-message").textContent = `Reel ${code} added to ${warehouse} (Qty: ${qty}). Stock updated.`;
+      document.getElementById("gi-message").style.color = "#059669";
+
+      ["gi-po","gi-supplier","gi-code","gi-gsm","gi-ply","gi-type","gi-weight","gi-price","gi-qty"].forEach(id => {
+        document.getElementById(id).value = "";
+      });
+      document.getElementById("gi-warehouse").value = "";
+      document.getElementById("gi-received").value = "";
     }
 
     function updateUI() {
@@ -311,7 +353,6 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ date: entry.date, shift: entry.shift, line: entry.line, code: entry.reel, operator: entry.operator })
         });
-        setTimeout(loadStock, 2000);
       } catch (e) {}
     }
 
