@@ -66,12 +66,24 @@
           <div class="stock-card"><strong>Stock Value</strong><div id="dash-value" style="font-size:24px; font-weight:700; color:#059669;">£0</div></div>
         </div>
         <div class="section">
+          <h3>Warehouse Stock</h3>
+          <div class="stock-grid">
+            <div class="stock-card"><h4>Alfa</h4><div id="dash-alfa">0 reels</div></div>
+            <div class="stock-card"><h4>Wittion Mill</h4><div id="dash-wittion">0 reels</div></div>
+            <div class="stock-card"><h4>Jenkins</h4><div id="dash-jenkins">0 reels</div></div>
+          </div>
+        </div>
+        <div class="section">
           <h3>This Week Incoming Deliveries</h3>
           <div id="weekDel" style="display:grid; grid-template-columns:repeat(7,1fr); gap:8px; text-align:center; margin-top:10px;"></div>
         </div>
         <div class="section">
           <h3>Line Performance (Today)</h3>
           <canvas id="lineChart" height="100"></canvas>
+        </div>
+        <div class="section">
+          <h3>Weekly Line Performance</h3>
+          <canvas id="weekChart" height="100"></canvas>
         </div>
       </div>
 
@@ -213,14 +225,18 @@
           <button class="btn btn-success" onclick="saveProduct()">Record</button><p id="pm-msg"></p>
         </div>
         <div class="section"><h3>Cleaning Check</h3>
-          <label><input type="checkbox" id="c-m"> Machines cleaned</label><br>
+          <input id="clean-time" type="time" placeholder="Time">
+          <input id="clean-by" placeholder="Checked by">
+          <br><label><input type="checkbox" id="c-m"> Machines cleaned</label><br>
           <label><input type="checkbox" id="c-f"> Floor cleaned</label><br>
           <label><input type="checkbox" id="c-a"> Work area tidy</label><br>
           <label><input type="checkbox" id="c-w"> Waste removed</label><br>
           <input id="c-notes" placeholder="Notes" style="margin-top:8px;"><button class="btn" onclick="saveClean()">Save</button><p id="c-msg"></p>
         </div>
         <div class="section"><h3>Safety Check</h3>
-          <label><input type="checkbox" id="s-p"> PPE worn</label><br>
+          <input id="safety-time" type="time" placeholder="Time">
+          <input id="safety-by" placeholder="Checked by">
+          <br><label><input type="checkbox" id="s-p"> PPE worn</label><br>
           <label><input type="checkbox" id="s-g"> Machine guards in place</label><br>
           <label><input type="checkbox" id="s-e"> Emergency stops checked</label><br>
           <label><input type="checkbox" id="s-h"> No hazards present</label><br>
@@ -228,9 +244,26 @@
         </div>
         <div class="section"><h3>Production Check Sheet</h3>
           <input id="pcs-sup" placeholder="Supervisor"><input id="pcs-op" placeholder="Operator">
-          <p style="margin:8px 0;">Quality checks (08:00 / 12:00 / 04:00)</p>
-          <input id="pcs-c08" placeholder="Product Code 08:00"><input id="pcs-c12" placeholder="Product Code 12:00"><input id="pcs-c04" placeholder="Product Code 04:00"><br>
-          <select id="pcs-floor" style="margin-top:8px;"><option>Yes</option><option>No</option></select> Floor free of debris
+          <h4 style="margin:12px 0 6px;">Products Made (up to 15)</h4>
+          <div id="productRows"></div>
+          <button class="btn btn-secondary" onclick="addProductRow()">+ Add Product</button>
+          <h4 style="margin:16px 0 6px;">Quality Checks</h4>
+          <div style="display:grid; grid-template-columns:140px 1fr 1fr 1fr; gap:6px; font-size:13px;">
+            <div>Product Code</div><input id="qc-code-08" placeholder="08:00"><input id="qc-code-12" placeholder="12:00"><input id="qc-code-04" placeholder="04:00">
+            <div>Paper Grammage</div><input id="qc-gsm-08"><input id="qc-gsm-12"><input id="qc-gsm-04">
+            <div>No of Ply's</div><input id="qc-ply-08"><input id="qc-ply-12"><input id="qc-ply-04">
+            <div>Blue Dye Leak Test</div><input id="qc-leak-08"><input id="qc-leak-12"><input id="qc-leak-04">
+            <div>No of Sheets</div><input id="qc-sheets-08"><input id="qc-sheets-12"><input id="qc-sheets-04">
+            <div>Perforation Length</div><input id="qc-perf-08"><input id="qc-perf-12"><input id="qc-perf-04">
+            <div>Roll Diameter</div><input id="qc-diam-08"><input id="qc-diam-12"><input id="qc-diam-04">
+            <div>Cut Length</div><input id="qc-cut-08"><input id="qc-cut-12"><input id="qc-cut-04">
+            <div>Lamination Check</div><input id="qc-lam-08"><input id="qc-lam-12"><input id="qc-lam-04">
+            <div>Emboss Check</div><input id="qc-emb-08"><input id="qc-emb-12"><input id="qc-emb-04">
+          </div>
+          <h4 style="margin:16px 0 6px;">Housekeeping</h4>
+          <label>Floor free of debris: <select id="pcs-floor"><option>Yes</option><option>No</option></select></label><br>
+          <label>Waste bins emptied: <select id="pcs-waste"><option>Yes</option><option>No</option></select></label><br>
+          <label>Logsaw Cleaned: <select id="pcs-logsaw"><option>Yes</option><option>No</option></select></label>
           <textarea id="pcs-com" placeholder="Comments / Corrective Actions" style="width:100%; margin-top:8px;"></textarea>
           <button class="btn btn-success" onclick="saveSheet()">Save Check Sheet</button><p id="pcs-msg"></p>
         </div>
@@ -269,6 +302,13 @@
     function load(){
       let t=0,v=0;Object.values(stock).forEach(w=>Object.values(w).forEach(d=>{t+=d.qty||0;v+=(parseFloat(d.price)||0)*(d.qty||0);}));
       document.getElementById("dash-total").textContent=t;document.getElementById("dash-value").textContent="£"+v.toFixed(0);
+      let alfa=0,witt=0,jenk=0;
+      Object.values(stock.Alfa||{}).forEach(d=>alfa+=d.qty||0);
+      Object.values(stock.Wittion||{}).forEach(d=>witt+=d.qty||0);
+      Object.values(stock.Jenkins||{}).forEach(d=>jenk+=d.qty||0);
+      const elA=document.getElementById("dash-alfa");if(elA)elA.textContent=alfa+" reels";
+      const elW=document.getElementById("dash-wittion");if(elW)elW.textContent=witt+" reels";
+      const elJ=document.getElementById("dash-jenkins");if(elJ)elJ.textContent=jenk+" reels";
       const today=document.getElementById("prodDate").value;document.getElementById("dash-today").textContent=entries.filter(e=>e.date===today).length;
       const tb=document.querySelector("#stockTable tbody");if(tb){let r="";["Alfa","Wittion","Jenkins"].forEach(wh=>Object.entries(stock[wh]||{}).forEach(([c,d])=>r+=`<tr><td>${c}</td><td>${d.gsm||""}</td><td>${d.ply||""}</td><td>${d.type||""}</td><td>${wh}</td><td>${d.qty}</td><td>${d.price||""}</td></tr>`));tb.innerHTML=r||"<tr><td colspan=7>None</td></tr>";}
       renderWeek();renderChart();
@@ -278,7 +318,31 @@
       const days=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];const today=new Date();const start=new Date(today);start.setDate(today.getDate()-today.getDay()+1);
       let h="";for(let i=0;i<7;i++){const d=new Date(start);d.setDate(start.getDate()+i);const ds=d.toISOString().slice(0,10);const c=dels.filter(x=>x.date===ds&&x.status==="Booked").length;h+=`<div style="background:#1e3a5f;padding:8px;border-radius:8px;"><strong>${days[i]}</strong><br>${c}</div>`;}el.innerHTML=h;
     }
-    function renderChart(){const c=document.getElementById("lineChart");if(!c||typeof Chart==="undefined")return;const today=document.getElementById("prodDate").value;const se=entries.filter(e=>e.date===today);const data=[1,2,3,4].map(i=>se.filter(e=>e.line==i).length);if(window.lc)window.lc.destroy();window.lc=new Chart(c,{type:"bar",data:{labels:["Line 1","Line 2","Line 3","Line 4"],datasets:[{label:"Entries",data,backgroundColor:"#2563eb"}]},options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}});}
+    function renderChart(){
+      const c=document.getElementById("lineChart");if(!c||typeof Chart==="undefined")return;
+      const today=document.getElementById("prodDate").value;const se=entries.filter(e=>e.date===today);
+      const data=[1,2,3,4].map(i=>se.filter(e=>e.line==i).length);
+      if(window.lc)window.lc.destroy();
+      window.lc=new Chart(c,{type:"bar",data:{labels:["Line 1","Line 2","Line 3","Line 4"],datasets:[{label:"Today",data,backgroundColor:"#2563eb"}]},options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}});
+      const wc=document.getElementById("weekChart");
+      if(wc){
+        const weekStart=new Date();weekStart.setDate(weekStart.getDate()-weekStart.getDay()+1);
+        const wData=[1,2,3,4].map(i=>entries.filter(e=>e.line==i&&new Date(e.date)>=weekStart).length);
+        if(window.wc)window.wc.destroy();
+        window.wc=new Chart(wc,{type:"bar",data:{labels:["Line 1","Line 2","Line 3","Line 4"],datasets:[{label:"This Week",data:wData,backgroundColor:"#059669"}]},options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}});
+      }
+    }
+
+    let productCount = 0;
+    function addProductRow(){
+      if(productCount>=15)return;
+      productCount++;
+      const div=document.createElement("div");
+      div.style.marginBottom="6px";
+      div.innerHTML=`<input placeholder="Product Code" id="prod-code-${productCount}"> <input type="number" placeholder="Pallets" id="prod-pal-${productCount}"> <input type="number" placeholder="Cases" id="prod-cas-${productCount}">`;
+      document.getElementById("productRows").appendChild(div);
+    }
+    addProductRow();
 
     function addGoodsIn(){const code=document.getElementById("gi-code").value.trim(),wh=document.getElementById("gi-wh").value;if(!code||!wh)return;const q=parseInt(document.getElementById("gi-qty").value)||1;if(!stock[wh])stock[wh]={};if(!stock[wh][code])stock[wh][code]={qty:0};stock[wh][code].qty+=q;stock[wh][code].gsm=document.getElementById("gi-gsm").value;stock[wh][code].ply=document.getElementById("gi-ply").value;stock[wh][code].type=document.getElementById("gi-type").value;stock[wh][code].price=document.getElementById("gi-price").value;save();load();document.getElementById("gi-msg").textContent="Added";}
     function bulkAdd(){document.getElementById("bulkText").value.trim().split("\n").forEach(l=>{const p=l.split(/[\t,]/).map(x=>x.trim());if(!p[0])return;let wh=p[4]||"Alfa";if(wh.toLowerCase().includes("witt"))wh="Wittion";else if(wh.toLowerCase().includes("jenk"))wh="Jenkins";const q=parseInt(p[5])||1;if(!stock[wh])stock[wh]={};if(!stock[wh][p[0]])stock[wh][p[0]]={qty:0};stock[wh][p[0]].qty+=q;stock[wh][p[0]].gsm=p[1]||"";stock[wh][p[0]].ply=p[2]||"";stock[wh][p[0]].type=p[3]||"";});save();load();document.getElementById("bulk").style.display="none";}
@@ -292,15 +356,23 @@
     function recordLine(l){const code=document.getElementById("l"+l+"-scan").value.trim();if(!code)return;entries.push({date:document.getElementById("prodDate").value,shift,line:l,operator:document.getElementById("opName").value||"Unknown",reel:code,product:document.getElementById("l"+l+"-product").value,productcode:document.getElementById("l"+l+"-code").value,tonnage:document.getElementById("l"+l+"-ton").value,pallets:document.getElementById("l"+l+"-pal").value,cases:document.getElementById("l"+l+"-cas").value,issue:document.getElementById("l"+l+"-issue").value});["scan","product","code","ton","pal","cas","issue"].forEach(f=>document.getElementById("l"+l+"-"+f).value="");save();load();}
     function toggleShift(){shift=shift==="Day"?"Night":"Day";document.getElementById("shiftBadge").textContent=shift+" Shift";}
     function saveProduct(){entries.push({date:document.getElementById("prodDate").value,shift,line:document.getElementById("pm-line").value,product:document.getElementById("pm-prod").value,productcode:document.getElementById("pm-code").value,pallets:document.getElementById("pm-qty").value,type:"product"});save();document.getElementById("pm-msg").textContent="Saved";}
-    function saveClean(){entries.push({date:document.getElementById("prodDate").value,shift,type:"cleaning",issue:["m","f","a","w"].filter(id=>document.getElementById("c-"+id).checked).join(",")+" "+document.getElementById("c-notes").value});save();document.getElementById("c-msg").textContent="Saved";}
-    function saveSafety(){entries.push({date:document.getElementById("prodDate").value,shift,type:"safety",issue:["p","g","e","h"].filter(id=>document.getElementById("s-"+id).checked).join(",")+" "+document.getElementById("s-notes").value});save();document.getElementById("s-msg").textContent="Saved";}
-    function saveSheet(){entries.push({date:document.getElementById("prodDate").value,shift,type:"sheet",supervisor:document.getElementById("pcs-sup").value,operator:document.getElementById("pcs-op").value,comments:document.getElementById("pcs-com").value});save();document.getElementById("pcs-msg").textContent="Saved";}
+    function saveClean(){entries.push({date:document.getElementById("prodDate").value,shift,type:"cleaning",time:document.getElementById("clean-time").value,checkedBy:document.getElementById("clean-by").value,issue:["m","f","a","w"].filter(id=>document.getElementById("c-"+id).checked).join(",")+" "+document.getElementById("c-notes").value});save();document.getElementById("c-msg").textContent="Saved";}
+    function saveSafety(){entries.push({date:document.getElementById("prodDate").value,shift,type:"safety",time:document.getElementById("safety-time").value,checkedBy:document.getElementById("safety-by").value,issue:["p","g","e","h"].filter(id=>document.getElementById("s-"+id).checked).join(",")+" "+document.getElementById("s-notes").value});save();document.getElementById("s-msg").textContent="Saved";}
+    function saveSheet(){
+      const products=[];
+      for(let i=1;i<=productCount;i++){
+        const code=document.getElementById("prod-code-"+i)?.value;
+        if(code)products.push({code,pallets:document.getElementById("prod-pal-"+i).value,cases:document.getElementById("prod-cas-"+i).value});
+      }
+      entries.push({date:document.getElementById("prodDate").value,shift,type:"sheet",supervisor:document.getElementById("pcs-sup").value,operator:document.getElementById("pcs-op").value,products,comments:document.getElementById("pcs-com").value});
+      save();document.getElementById("pcs-msg").textContent="Saved";
+    }
 
     function repTab(t){["shift","del","prod","chk"].forEach(x=>document.getElementById("rep-"+x).style.display=x===t?"block":"none");document.getElementById("repArea").innerHTML="";}
     function genShift(){const today=document.getElementById("prodDate").value;const se=entries.filter(e=>e.date===today&&e.shift===shift&&!e.type);document.getElementById("repArea").innerHTML="<h4>Shift Report</h4><table><tr><th>Line</th><th>Operator</th><th>Reel</th><th>Tonnage</th><th>Pallets</th><th>Cases</th></tr>"+se.map(e=>`<tr><td>${e.line||""}</td><td>${e.operator||""}</td><td>${e.reel||""}</td><td>${e.tonnage||""}</td><td>${e.pallets||""}</td><td>${e.cases||""}</td></tr>`).join("")+"</table>";}
     function genDel(){document.getElementById("repArea").innerHTML="<h4>Deliveries</h4><table><tr><th>Date</th><th>Supplier</th><th>Code</th><th>Qty</th><th>Status</th></tr>"+dels.map(d=>`<tr><td>${d.date}</td><td>${d.supplier||""}</td><td>${d.code||""}</td><td>${d.qty}</td><td>${d.status}</td></tr>`).join("")+"</table>";}
     function genProd(){const today=document.getElementById("prodDate").value;const se=entries.filter(e=>e.date===today&&!e.type);let h="<h4>Production by Line</h4><table><tr><th>Line</th><th>Entries</th><th>Tonnage</th><th>Pallets</th></tr>";for(let i=1;i<=4;i++){const le=se.filter(e=>e.line==i);const ton=le.reduce((s,e)=>s+(parseFloat(e.tonnage)||0),0);const pal=le.reduce((s,e)=>s+(parseInt(e.pallets)||0),0);h+=`<tr><td>Line ${i}</td><td>${le.length}</td><td>${ton.toFixed(2)}</td><td>${pal}</td></tr>`;}document.getElementById("repArea").innerHTML=h+"</table>";}
-    function genChk(){const today=document.getElementById("prodDate").value;const se=entries.filter(e=>e.date===today&&e.type);document.getElementById("repArea").innerHTML="<h4>Checks & Safety</h4><table><tr><th>Type</th><th>Details</th></tr>"+se.map(e=>`<tr><td>${e.type}</td><td>${e.issue||e.comments||""}</td></tr>`).join("")+"</table>";}
+    function genChk(){const today=document.getElementById("prodDate").value;const se=entries.filter(e=>e.date===today&&e.type);document.getElementById("repArea").innerHTML="<h4>Checks & Safety</h4><table><tr><th>Type</th><th>Time</th><th>Checked By</th><th>Details</th></tr>"+se.map(e=>`<tr><td>${e.type}</td><td>${e.time||""}</td><td>${e.checkedBy||""}</td><td>${e.issue||e.comments||""}</td></tr>`).join("")+"</table>";}
 
     load();renderCal();
   </script>
