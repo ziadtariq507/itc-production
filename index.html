@@ -100,12 +100,10 @@
             <input id="gi-qty" type="number" value="1" placeholder="Qty">
           </div>
           <button class="btn btn-success" onclick="addGoodsIn()" style="margin-top:10px;">Add Reel</button>
-          <button class="btn btn-secondary" onclick="document.getElementById('bulk').style.display='block'">Bulk Paste</button>
-          <div id="bulk" style="display:none; margin-top:12px;">
-            <textarea id="bulkText" rows="4" style="width:100%;" placeholder="Code, GSM, Ply, Type, Warehouse, Qty"></textarea>
-            <button class="btn btn-success" onclick="bulkAdd()">Add All</button>
-          </div>
-          <p id="gi-msg"></p>
+          <button class="btn btn-secondary" onclick="downloadTemplate()">Download CSV Template</button>
+          <input type="file" id="csvFile" accept=".csv" style="margin-left:8px;">
+          <button class="btn btn-success" onclick="uploadCSV()" style="margin-left:8px;">Upload CSV</button>
+          <p id="gi-msg" style="margin-top:10px;"></p>
         </div>
       </div>
 
@@ -119,17 +117,16 @@
           </div>
           <div id="calGrid" style="display:grid; grid-template-columns:50px repeat(5,1fr); gap:3px;"></div>
           <h4 style="margin-top:16px;">Book Delivery</h4>
-          <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:8px;">
+          <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:8px;">
             <input type="date" id="cal-date">
             <input type="time" id="cal-time" value="08:00">
-            <input id="cal-po" placeholder="PO Number">
+            <input id="cal-po" placeholder="PO">
             <input id="cal-supplier" placeholder="Supplier">
-            <input id="cal-code" placeholder="Product Code">
-            <input id="cal-gsm" type="number" placeholder="Paper GSM" step="0.1">
-            <input id="cal-qty" type="number" value="1" placeholder="Qty">
+            <input id="cal-code" placeholder="Code">
+            <input id="cal-qty" type="number" value="1">
             <select id="cal-wh"><option value="">Warehouse</option><option>Alfa</option><option>Wittion</option><option>Jenkins</option></select>
           </div>
-          <button class="btn btn-success" onclick="bookDelivery()" style="margin-top:8px;">Book Delivery</button>
+          <button class="btn btn-success" onclick="bookDelivery()" style="margin-top:8px;">Book</button>
           <table id="calTable"><thead><tr><th>Date</th><th>Time</th><th>PO</th><th>Supplier</th><th>Code</th><th>GSM</th><th>Qty</th><th>WH</th><th>Status</th><th></th></tr></thead><tbody></tbody></table>
         </div>
       </div>
@@ -291,7 +288,11 @@
 
   <script>
     const USERS = {admin:"admin2026",day1:"dayshift1",day2:"dayshift2",night1:"nightshift1",night2:"nightshift2"};
-    let shift="Day", entries=JSON.parse(localStorage.getItem("e")||"[]"), stock=JSON.parse(localStorage.getItem("s")||'{"Alfa":{},"Wittion":{},"Jenkins":{}}'), dels=JSON.parse(localStorage.getItem("d")||"[]"), week=0;
+    // Clear previous data
+    localStorage.removeItem("e");
+    localStorage.removeItem("s");
+    localStorage.removeItem("d");
+    let shift="Day", entries=[], stock={"Alfa":{},"Wittion":{},"Jenkins":{}}, dels=[], week=0;
     document.getElementById("prodDate").valueAsDate = new Date();
 
     function showSection(n){["dashboard","goods","calendar","stock","production","reports","users"].forEach(s=>{const el=document.getElementById("section-"+s);if(el)el.classList.toggle("section-hidden",s!==n);});}
@@ -346,7 +347,51 @@
     addProductRow();
 
     function addGoodsIn(){const code=document.getElementById("gi-code").value.trim(),wh=document.getElementById("gi-wh").value;if(!code||!wh)return;const q=parseInt(document.getElementById("gi-qty").value)||1;if(!stock[wh])stock[wh]={};if(!stock[wh][code])stock[wh][code]={qty:0};stock[wh][code].qty+=q;stock[wh][code].gsm=document.getElementById("gi-gsm").value;stock[wh][code].ply=document.getElementById("gi-ply").value;stock[wh][code].type=document.getElementById("gi-type").value;stock[wh][code].price=document.getElementById("gi-price").value;save();load();document.getElementById("gi-msg").textContent="Added";}
-    function bulkAdd(){document.getElementById("bulkText").value.trim().split("\n").forEach(l=>{const p=l.split(/[\t,]/).map(x=>x.trim());if(!p[0])return;let wh=p[4]||"Alfa";if(wh.toLowerCase().includes("witt"))wh="Wittion";else if(wh.toLowerCase().includes("jenk"))wh="Jenkins";const q=parseInt(p[5])||1;if(!stock[wh])stock[wh]={};if(!stock[wh][p[0]])stock[wh][p[0]]={qty:0};stock[wh][p[0]].qty+=q;stock[wh][p[0]].gsm=p[1]||"";stock[wh][p[0]].ply=p[2]||"";stock[wh][p[0]].type=p[3]||"";});save();load();document.getElementById("bulk").style.display="none";}
+    function downloadTemplate(){
+      const headers = "PO,SUPPLIER,Container,ReelCode,Reel Id,Grammage,Ply,Type,Weight,Price Per ton,Received date,Consumed date,Notes,Warehouse";
+      const example = "PO123,SupplierA,CONT001,ABC123,RID001,16.5,2,Toilet,850,450,2026-01-01,,Note here,Alfa";
+      const csv = headers + "\n" + example + "\n";
+      const blob = new Blob([csv], {type:"text/csv"});
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "ITC_Reel_Template.csv";
+      a.click();
+    }
+    function uploadCSV(){
+      const file = document.getElementById("csvFile").files[0];
+      if(!file){document.getElementById("gi-msg").textContent="Select a CSV file";return;}
+      const reader = new FileReader();
+      reader.onload = function(e){
+        const lines = e.target.result.split("\n").slice(1);
+        let added = 0;
+        lines.forEach(line=>{
+          if(!line.trim())return;
+          const p = line.split(",").map(x=>x.trim());
+          if(p.length<14)return;
+          const code = p[3]||p[4];
+          const wh = (p[13]||"Alfa").trim();
+          let warehouse = "Alfa";
+          if(wh.toLowerCase().includes("witt"))warehouse="Wittion";
+          else if(wh.toLowerCase().includes("jenk"))warehouse="Jenkins";
+          else warehouse = wh;
+          if(!code)return;
+          if(!stock[warehouse])stock[warehouse]={};
+          if(!stock[warehouse][code])stock[warehouse][code]={qty:0};
+          stock[warehouse][code].qty += 1;
+          stock[warehouse][code].gsm = p[5];
+          stock[warehouse][code].ply = p[6];
+          stock[warehouse][code].type = p[7];
+          stock[warehouse][code].price = p[9];
+          stock[warehouse][code].weight = p[8];
+          stock[warehouse][code].po = p[0];
+          stock[warehouse][code].supplier = p[1];
+          added++;
+        });
+        save();load();
+        document.getElementById("gi-msg").textContent = added + " reels added from CSV";
+      };
+      reader.readAsText(file);
+    }
 
     function changeWeek(d){week+=d;renderCal();}
     function renderCal(){const g=document.getElementById("calGrid");if(!g)return;const today=new Date();const start=new Date(today);start.setDate(today.getDate()-today.getDay()+1+week*7);const days=["Mon","Tue","Wed","Thu","Fri"],times=["07:00","08:00","09:00","10:00"];let h="<div></div>"+days.map((d,i)=>{const dt=new Date(start);dt.setDate(start.getDate()+i);return `<div style="text-align:center;background:#1e3a5f;padding:4px;font-size:12px;">${d}<br>${dt.getDate()}</div>`;}).join("");times.forEach(t=>{h+=`<div style="padding:4px;text-align:right;color:#94a3b8;font-size:11px;">${t}</div>`;for(let i=0;i<5;i++){const dt=new Date(start);dt.setDate(start.getDate()+i);const ds=dt.toISOString().slice(0,10);const bs=dels.filter(x=>x.date===ds&&x.time===t);h+=`<div style="min-height:36px;background:#162a45;padding:2px;">${bs.map(b=>`<div style="background:${b.status==="Received"?"#059669":"#1d4ed8"};font-size:10px;padding:2px;border-radius:3px;">${b.po||b.code||"Delivery"}<br>${b.qty} reels</div>`).join("")}</div>`;}});g.innerHTML=h;document.getElementById("weekLabel").textContent=start.getDate()+"–"+(new Date(start.getTime()+4*86400000)).getDate();const tb=document.querySelector("#calTable tbody");if(tb)tb.innerHTML=dels.slice().reverse().map(d=>`<tr style="background:${d.status==="Received"?"#0d3320":""}"><td>${d.date}</td><td>${d.time||""}</td><td>${d.po||""}</td><td>${d.supplier||""}</td><td>${d.code||""}</td><td>${d.gsm||""}</td><td>${d.qty}</td><td>${d.warehouse}</td><td style="color:${d.status==="Received"?"#34d399":"#fbbf24"}">${d.status}</td><td>${d.status==="Booked"?`<button class="btn" onclick="markRec(${d.id})">Mark Received</button>`:"Done"}</td></tr>`).join("");}
