@@ -101,9 +101,11 @@
             <input id="gi-qty" type="number" value="1" placeholder="Qty">
           </div>
           <button class="btn btn-success" onclick="addGoodsIn()" style="margin-top:10px;">Add Reel</button>
-          <button class="btn btn-secondary" onclick="downloadTemplate()">Download CSV Template</button>
-          <input type="file" id="csvFile" accept=".csv" style="margin-left:8px;">
-          <button class="btn btn-success" onclick="uploadCSV()" style="margin-left:8px;">Upload CSV</button>
+          <button class="btn btn-secondary" onclick="downloadTemplate()" style="margin-left:8px;">Download CSV Template</button>
+          <button class="btn btn-success" onclick="document.getElementById('csvFile').click()" style="margin-left:8px;">Choose CSV File</button>
+          <input type="file" id="csvFile" accept=".csv" style="display:none;" onchange="uploadCSV()">
+          <span id="csvFileName" style="margin-left:8px; color:var(--muted);"></span>
+          <button class="btn btn-success" onclick="uploadCSV()" style="margin-left:8px; display:none;" id="uploadBtn">Upload CSV</button>
           <p id="gi-msg" style="margin-top:10px;"></p>
         </div>
       </div>
@@ -409,7 +411,9 @@
     }
     function uploadCSV(){
       const file = document.getElementById("csvFile").files[0];
-      if(!file){document.getElementById("gi-msg").textContent="Select a CSV file";return;}
+      if(!file){document.getElementById("gi-msg").textContent="No file selected";return;}
+      document.getElementById("csvFileName").textContent = file.name;
+      document.getElementById("uploadBtn").style.display = "inline-block";
       const reader = new FileReader();
       reader.onload = function(e){
         const lines = e.target.result.split("\n").slice(1);
@@ -439,6 +443,7 @@
         });
         save();load();
         document.getElementById("gi-msg").textContent = added + " reels added from CSV";
+        document.getElementById("uploadBtn").style.display = "none";
       };
       reader.readAsText(file);
     }
