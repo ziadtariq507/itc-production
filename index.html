@@ -72,6 +72,7 @@
             <div class="stock-card"><h4>Wittion Mill</h4><div id="dash-wittion">0 reels</div></div>
             <div class="stock-card"><h4>Jenkins</h4><div id="dash-jenkins">0 reels</div></div>
           </div>
+          <table id="dashStockTable" style="margin-top:12px;"><thead><tr><th>Code</th><th>GSM</th><th>Ply</th><th>Type</th><th>Warehouse</th><th>Available Reels</th></tr></thead><tbody></tbody></table>
         </div>
         <div class="section">
           <h3>This Week Incoming Deliveries</h3>
@@ -140,17 +141,24 @@
           <h3>Users</h3>
           <table>
             <tr><th>Username</th><th>Role</th><th>Password</th></tr>
-            <tr><td>admin</td><td>Administrator</td><td>admin2026</td></tr>
+            <tr><td>ziad</td><td>Admin</td><td>ziad2026</td></tr>
             <tr><td>day1</td><td>Day Supervisor</td><td>dayshift1</td></tr>
             <tr><td>day2</td><td>Day Supervisor</td><td>dayshift2</td></tr>
             <tr><td>night1</td><td>Night Supervisor</td><td>nightshift1</td></tr>
             <tr><td>night2</td><td>Night Supervisor</td><td>nightshift2</td></tr>
+            <tr><td>goodsin</td><td>Goods In</td><td>goodsin2026</td></tr>
+            <tr><td>talal</td><td>Finance</td><td>talal2026</td></tr>
+            <tr><td>yas</td><td>Supply Chain</td><td>yas2026</td></tr>
           </table>
           <p style="margin-top:12px; color:var(--muted);">Operators ask their supervisor to log in.</p>
         </div>
       </div>
 
       <div id="section-production" class="section-hidden">
+        <div class="section">
+          <h3>All Warehouse Stock</h3>
+          <table id="prodStockTable"><thead><tr><th>Code</th><th>GSM</th><th>Ply</th><th>Type</th><th>Warehouse</th><th>Available Reels</th></tr></thead><tbody></tbody></table>
+        </div>
         <div class="section">
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
             <input id="opName" placeholder="Operator Name">
@@ -287,7 +295,16 @@
   </div>
 
   <script>
-    const USERS = {admin:"admin2026",day1:"dayshift1",day2:"dayshift2",night1:"nightshift1",night2:"nightshift2"};
+    const USERS = {
+      ziad:"ziad2026",
+      day1:"dayshift1",
+      day2:"dayshift2",
+      night1:"nightshift1",
+      night2:"nightshift2",
+      goodsin:"goodsin2026",
+      talal:"talal2026",
+      yas:"yas2026"
+    };
     // Clear previous data
     localStorage.removeItem("e");
     localStorage.removeItem("s");
@@ -296,7 +313,31 @@
     document.getElementById("prodDate").valueAsDate = new Date();
 
     function showSection(n){["dashboard","goods","calendar","stock","production","reports","users"].forEach(s=>{const el=document.getElementById("section-"+s);if(el)el.classList.toggle("section-hidden",s!==n);});}
-    function doLogin(){const u=document.getElementById("loginUser").value.trim(),p=document.getElementById("loginPass").value;if(USERS[u]===p){document.getElementById("loginScreen").style.display="none";document.getElementById("mainApp").style.display="block";localStorage.setItem("u",u);load();renderCal();showSection("dashboard");}else document.getElementById("loginError").textContent="Wrong login";}
+    function doLogin(){
+      const u=document.getElementById("loginUser").value.trim(),p=document.getElementById("loginPass").value;
+      if(USERS[u]===p){
+        document.getElementById("loginScreen").style.display="none";
+        document.getElementById("mainApp").style.display="block";
+        localStorage.setItem("u",u);
+        // Role-based access
+        if(u==="goodsin"){
+          document.querySelectorAll(".sidebar a").forEach(a=>{
+            const t = a.textContent;
+            if(!t.includes("Goods In") && !t.includes("Calendar") && !t.includes("Stock") && !t.includes("Logout")) a.style.display="none";
+          });
+          showSection("goods");
+        } else if(u==="day1"||u==="day2"||u==="night1"||u==="night2"){
+          document.querySelectorAll(".sidebar a").forEach(a=>{
+            if(!a.textContent.includes("Production") && !a.textContent.includes("Logout")) a.style.display="none";
+          });
+          showSection("production");
+        } else {
+          // ziad, talal, yas = full access
+          showSection("dashboard");
+        }
+        load();renderCal();
+      } else document.getElementById("loginError").textContent="Wrong login";
+    }
     function logout(){localStorage.removeItem("u");location.reload();}
     if(localStorage.getItem("u")){document.getElementById("loginScreen").style.display="none";document.getElementById("mainApp").style.display="block";load();renderCal();}
     function save(){localStorage.setItem("e",JSON.stringify(entries));localStorage.setItem("s",JSON.stringify(stock));localStorage.setItem("d",JSON.stringify(dels));}
@@ -313,6 +354,15 @@
       const elJ=document.getElementById("dash-jenkins");if(elJ)elJ.textContent=jenk+" reels";
       const today=document.getElementById("prodDate").value;document.getElementById("dash-today").textContent=entries.filter(e=>e.date===today).length;
       const tb=document.querySelector("#stockTable tbody");if(tb){let r="";["Alfa","Wittion","Jenkins"].forEach(wh=>Object.entries(stock[wh]||{}).forEach(([c,d])=>r+=`<tr><td>${c}</td><td>${d.gsm||""}</td><td>${d.ply||""}</td><td>${d.type||""}</td><td>${wh}</td><td>${d.qty}</td><td>${d.price||""}</td></tr>`));tb.innerHTML=r||"<tr><td colspan=7>None</td></tr>";}
+      // Dashboard and Production stock tables
+      const dashTb=document.querySelector("#dashStockTable tbody");
+      const prodTb=document.querySelector("#prodStockTable tbody");
+      if(dashTb||prodTb){
+        let r="";
+        ["Alfa","Wittion","Jenkins"].forEach(wh=>Object.entries(stock[wh]||{}).forEach(([c,d])=>r+=`<tr><td>${c}</td><td>${d.gsm||""}</td><td>${d.ply||""}</td><td>${d.type||""}</td><td>${wh}</td><td>${d.qty}</td></tr>`));
+        if(dashTb)dashTb.innerHTML=r||"<tr><td colspan=6>None</td></tr>";
+        if(prodTb)prodTb.innerHTML=r||"<tr><td colspan=6>None</td></tr>";
+      }
       renderWeek();renderChart();
     }
     function renderWeek(){
@@ -399,7 +449,21 @@
     function markRec(id){const d=dels.find(x=>x.id===id);if(d&&d.status==="Booked"){d.status="Received";if(!stock[d.warehouse])stock[d.warehouse]={};if(!stock[d.warehouse][d.code])stock[d.warehouse][d.code]={qty:0};stock[d.warehouse][d.code].qty+=d.qty;save();renderCal();load();}}
 
     function showLine(n){document.querySelectorAll(".line-panel").forEach(p=>p.style.display="none");document.getElementById("line-"+n).style.display="block";document.querySelectorAll(".line-tab").forEach((t,i)=>t.classList.toggle("active",i+1===n));}
-    function recordLine(l){const code=document.getElementById("l"+l+"-scan").value.trim();if(!code)return;entries.push({date:document.getElementById("prodDate").value,shift,line:l,operator:document.getElementById("opName").value||"Unknown",reel:code,product:document.getElementById("l"+l+"-product").value,productcode:document.getElementById("l"+l+"-code").value,tonnage:document.getElementById("l"+l+"-ton").value,pallets:document.getElementById("l"+l+"-pal").value,cases:document.getElementById("l"+l+"-cas").value,issue:document.getElementById("l"+l+"-issue").value});["scan","product","code","ton","pal","cas","issue"].forEach(f=>document.getElementById("l"+l+"-"+f).value="");save();load();}
+    function recordLine(l){
+      const code=document.getElementById("l"+l+"-scan").value.trim();
+      if(!code)return;
+      // Reduce stock by 1 for this reel code
+      let reduced = false;
+      ["Alfa","Wittion","Jenkins"].forEach(wh=>{
+        if(stock[wh]&&stock[wh][code]&&stock[wh][code].qty>0){
+          stock[wh][code].qty -= 1;
+          reduced = true;
+        }
+      });
+      entries.push({date:document.getElementById("prodDate").value,shift,line:l,operator:document.getElementById("opName").value||"Unknown",reel:code,product:document.getElementById("l"+l+"-product").value,productcode:document.getElementById("l"+l+"-code").value,tonnage:document.getElementById("l"+l+"-ton").value,pallets:document.getElementById("l"+l+"-pal").value,cases:document.getElementById("l"+l+"-cas").value,issue:document.getElementById("l"+l+"-issue").value,stockReduced:reduced});
+      ["scan","product","code","ton","pal","cas","issue"].forEach(f=>document.getElementById("l"+l+"-"+f).value="");
+      save();load();
+    }
     function toggleShift(){shift=shift==="Day"?"Night":"Day";document.getElementById("shiftBadge").textContent=shift+" Shift";}
     function saveProduct(){entries.push({date:document.getElementById("prodDate").value,shift,line:document.getElementById("pm-line").value,product:document.getElementById("pm-prod").value,productcode:document.getElementById("pm-code").value,pallets:document.getElementById("pm-qty").value,type:"product"});save();document.getElementById("pm-msg").textContent="Saved";}
     function saveClean(){entries.push({date:document.getElementById("prodDate").value,shift,type:"cleaning",time:document.getElementById("clean-time").value,checkedBy:document.getElementById("clean-by").value,issue:["m","f","a","w"].filter(id=>document.getElementById("c-"+id).checked).join(",")+" "+document.getElementById("c-notes").value});save();document.getElementById("c-msg").textContent="Saved";}
