@@ -138,7 +138,9 @@
         <div class="section">
           <h3>All Stock</h3>
           <input id="stockFilter" placeholder="Filter by Code, Type, Warehouse..." oninput="load()" style="margin-bottom:10px; width:100%;">
-          <table id="stockTable"><thead><tr><th>ReelCode</th><th>Reel Id</th><th>GSM</th><th>Ply</th><th>Type</th><th>Weight</th><th>Price</th><th>Warehouse</th><th>Status</th><th>PO</th><th>Supplier</th></tr></thead><tbody></tbody></table>
+          <div style="max-height:600px; overflow-y:auto; border:1px solid var(--border); border-radius:8px;">
+            <table id="stockTable"><thead style="position:sticky; top:0; background:var(--card);"><tr><th>ReelCode</th><th>Reel Id</th><th>GSM</th><th>Ply</th><th>Type</th><th>Weight</th><th>Price</th><th>Warehouse</th><th>Status</th><th>PO</th><th>Supplier</th></tr></thead><tbody></tbody></table>
+          </div>
           <button class="btn btn-secondary" onclick="downloadStock()" style="margin-top:10px;">Download All Reels CSV</button>
           <h4 style="margin-top:16px;">Move Stock Between Warehouses</h4>
           <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:8px;">
@@ -192,56 +194,36 @@
         </div>
 
         <div id="line-1" class="line-panel">
-          <div class="section"><h3>Line 1 – Reel Entry & Product Made</h3>
+          <div class="section"><h3>Line 1 – Scan Reel</h3>
             <input id="l1-scan" placeholder="Scan / Enter Reel Code" style="width:100%; margin-bottom:8px;" onchange="autoFill(1)">
-            <input id="l1-product" placeholder="Product Type" readonly>
-            <input id="l1-code" placeholder="Product Code">
-            <input id="l1-ton" type="number" placeholder="Tonnage used" step="0.01" readonly>
-            <input id="l1-pal" type="number" placeholder="Pallets made">
-            <input id="l1-cas" type="number" placeholder="Cases made">
-            <input id="l1-issue" placeholder="Issue / Downtime">
-            <button class="btn" onclick="recordLine(1)" style="margin-top:8px;">Record Entry</button>
+            <div id="l1-info" style="font-size:13px; color:var(--muted); margin-bottom:8px;"></div>
+            <button class="btn" onclick="recordLine(1)">Record Entry</button>
           </div>
         </div>
         <div id="line-2" class="line-panel" style="display:none;">
-          <div class="section"><h3>Line 2 – Reel Entry</h3>
+          <div class="section"><h3>Line 2 – Scan Reel</h3>
             <input id="l2-scan" placeholder="Scan / Enter Reel Code" style="width:100%; margin-bottom:8px;" onchange="autoFill(2)">
-            <input id="l2-product" placeholder="Product Type">
-            <input id="l2-code" placeholder="Product Code">
-            <input id="l2-ton" type="number" placeholder="Tonnage used" step="0.01">
-            <input id="l2-pal" type="number" placeholder="Pallets made">
-            <input id="l2-cas" type="number" placeholder="Cases made">
-            <input id="l2-issue" placeholder="Issue / Downtime">
-            <button class="btn" onclick="recordLine(2)" style="margin-top:8px;">Record Entry</button>
+            <div id="l2-info" style="font-size:13px; color:var(--muted); margin-bottom:8px;"></div>
+            <button class="btn" onclick="recordLine(2)">Record Entry</button>
           </div>
         </div>
         <div id="line-3" class="line-panel" style="display:none;">
-          <div class="section"><h3>Line 3 – Reel Entry</h3>
+          <div class="section"><h3>Line 3 – Scan Reel</h3>
             <input id="l3-scan" placeholder="Scan / Enter Reel Code" style="width:100%; margin-bottom:8px;" onchange="autoFill(3)">
-            <input id="l3-product" placeholder="Product Type">
-            <input id="l3-code" placeholder="Product Code">
-            <input id="l3-ton" type="number" placeholder="Tonnage used" step="0.01">
-            <input id="l3-pal" type="number" placeholder="Pallets made">
-            <input id="l3-cas" type="number" placeholder="Cases made">
-            <input id="l3-issue" placeholder="Issue / Downtime">
-            <button class="btn" onclick="recordLine(3)" style="margin-top:8px;">Record Entry</button>
+            <div id="l3-info" style="font-size:13px; color:var(--muted); margin-bottom:8px;"></div>
+            <button class="btn" onclick="recordLine(3)">Record Entry</button>
           </div>
         </div>
         <div id="line-4" class="line-panel" style="display:none;">
-          <div class="section"><h3>Line 4 – Reel Entry</h3>
+          <div class="section"><h3>Line 4 – Scan Reel</h3>
             <input id="l4-scan" placeholder="Scan / Enter Reel Code" style="width:100%; margin-bottom:8px;" onchange="autoFill(4)">
-            <input id="l4-product" placeholder="Product Type">
-            <input id="l4-code" placeholder="Product Code">
-            <input id="l4-ton" type="number" placeholder="Tonnage used" step="0.01">
-            <input id="l4-pal" type="number" placeholder="Pallets made">
-            <input id="l4-cas" type="number" placeholder="Cases made">
-            <input id="l4-issue" placeholder="Issue / Downtime">
-            <button class="btn" onclick="recordLine(4)" style="margin-top:8px;">Record Entry</button>
+            <div id="l4-info" style="font-size:13px; color:var(--muted); margin-bottom:8px;"></div>
+            <button class="btn" onclick="recordLine(4)">Record Entry</button>
           </div>
         </div>
 
         <div class="section"><h3>Today’s Reel → Product Breakdown</h3>
-          <table id="reelBreakdown"><thead><tr><th>Line</th><th>Reel Code</th><th>Type</th><th>Ply</th><th>Weight</th><th>Product Code</th><th>Pallets</th><th>Cases</th><th>Add</th></tr></thead><tbody></tbody></table>
+          <table id="reelBreakdown"><thead><tr><th>Line</th><th>Reel Code</th><th>Type</th><th>Ply</th><th>Weight</th><th>Product Code</th><th>Pallets</th><th>Cases</th><th>Issue/Downtime</th><th>Photo</th><th>Save</th></tr></thead><tbody></tbody></table>
         </div>
         <div class="section"><h3>Cleaning Check</h3>
           <input id="clean-time" type="time">
@@ -250,7 +232,9 @@
           <label><input type="checkbox" id="c-f"> Floor cleaned</label><br>
           <label><input type="checkbox" id="c-a"> Work area tidy</label><br>
           <label><input type="checkbox" id="c-w"> Waste removed</label><br>
-          <input id="c-notes" placeholder="Notes" style="margin-top:8px;"><button class="btn" onclick="saveClean()">Save</button><p id="c-msg"></p>
+          <input id="c-notes" placeholder="Notes" style="margin-top:8px;">
+          <input type="file" id="c-photo" accept="image/*" style="margin-top:8px;">
+          <button class="btn" onclick="saveClean()">Save</button><p id="c-msg"></p>
         </div>
         <div class="section"><h3>Safety Check</h3>
           <input id="safety-time" type="time">
@@ -366,7 +350,7 @@
       const rb=document.querySelector("#reelBreakdown tbody");
       if(rb){
         const todayEntries=entries.filter(e=>e.date===today&&e.reel);
-        rb.innerHTML=todayEntries.map((e,i)=>`<tr><td>${e.line}</td><td>${e.reel}</td><td>${e.product||""}</td><td>${e.ply||""}</td><td>${e.tonnage||""}</td><td><input id="bp-code-${i}" value="${e.productcode||""}" placeholder="Code"></td><td><input id="bp-pal-${i}" type="number" value="${e.pallets||""}" placeholder="Pallets"></td><td><input id="bp-cas-${i}" type="number" value="${e.cases||""}" placeholder="Cases"></td><td><button class="btn" onclick="updateBreakdown(${i})">Save</button></td></tr>`).join("")||"<tr><td colspan=9>None today</td></tr>";
+        rb.innerHTML=todayEntries.map((e,i)=>`<tr><td>${e.line}</td><td>${e.reel}</td><td>${e.product||""}</td><td>${e.ply||""}</td><td>${e.tonnage||""}</td><td><input id="bp-code-${i}" value="${e.productcode||""}" placeholder="Code"></td><td><input id="bp-pal-${i}" type="number" value="${e.pallets||""}" placeholder="Pallets"></td><td><input id="bp-cas-${i}" type="number" value="${e.cases||""}" placeholder="Cases"></td><td><input id="bp-issue-${i}" value="${e.issue||""}" placeholder="Issue"></td><td><input type="file" id="bp-photo-${i}" accept="image/*"></td><td><button class="btn" onclick="updateBreakdown(${i})">Save</button></td></tr>`).join("")||"<tr><td colspan=11>None today</td></tr>";
       }
       const tb=document.querySelector("#stockTable tbody");if(tb){
         const f=(document.getElementById("stockFilter")||{}).value||"";
@@ -379,15 +363,17 @@
       }
       const dashWh=document.getElementById("dashStockByWh");
       if(dashWh){
-        let html="";
-        ["Alfa","Wittion","Jenkins"].forEach(wh=>{
-          const items=Object.entries(stock[wh]||{}).filter(([c,d])=>!d.consumed);
-          if(items.length){
-            html+=`<h4 style="margin:12px 0 6px;">${wh}</h4><table style='font-size:12px;'><thead><tr><th>Code</th><th>GSM</th><th>Ply</th><th>Type</th><th>Available</th></tr></thead><tbody>`;
-            items.forEach(([c,d])=>html+=`<tr><td>${c}</td><td>${d.gsm||""}</td><td>${d.ply||""}</td><td>${d.type||""}</td><td>${d.qty}</td></tr>`);
-            html+="</tbody></table>";
-          }
+        const codes=new Set();
+        ["Alfa","Wittion","Jenkins"].forEach(wh=>Object.keys(stock[wh]||{}).forEach(c=>codes.add(c)));
+        let html="<table style='font-size:12px;'><thead><tr><th>Code</th><th>GSM</th><th>Ply</th><th>Type</th><th>Alfa</th><th>Wittion</th><th>Jenkins</th></tr></thead><tbody>";
+        codes.forEach(c=>{
+          const a=stock.Alfa?.[c]||{},w=stock.Wittion?.[c]||{},j=stock.Jenkins?.[c]||{};
+          const gsm=a.gsm||w.gsm||j.gsm||"";
+          const ply=a.ply||w.ply||j.ply||"";
+          const type=a.type||w.type||j.type||"";
+          html+=`<tr><td>${c}</td><td>${gsm}</td><td>${ply}</td><td>${type}</td><td>${a.qty||0}</td><td>${w.qty||0}</td><td>${j.qty||0}</td></tr>`;
         });
+        html+="</tbody></table>";
         dashWh.innerHTML=html||"<p>No stock</p>";
       }
       renderWeek();renderChart();
@@ -430,6 +416,9 @@
         todayEntries[i].productcode=document.getElementById("bp-code-"+i).value;
         todayEntries[i].pallets=document.getElementById("bp-pal-"+i).value;
         todayEntries[i].cases=document.getElementById("bp-cas-"+i).value;
+        todayEntries[i].issue=document.getElementById("bp-issue-"+i).value;
+        const photo=document.getElementById("bp-photo-"+i).files[0];
+        if(photo) todayEntries[i].photo=photo.name;
         save();load();
       }
     }
@@ -500,11 +489,10 @@
       ["Alfa","Wittion","Jenkins"].forEach(wh=>{
         if(stock[wh]&&stock[wh][code]) found=stock[wh][code];
       });
+      const info=document.getElementById("l"+l+"-info");
       if(found){
-        document.getElementById("l"+l+"-product").value=found.type||"";
-        document.getElementById("l"+l+"-code").value=code;
-        document.getElementById("l"+l+"-ton").value=found.weight||"";
-      }
+        info.innerHTML=`Type: ${found.type||"-"} | Ply: ${found.ply||"-"} | Weight: ${found.weight||"-"}`;
+      } else if(info) info.innerHTML="Not found in stock";
     }
     function moveStock(){
       const code=document.getElementById("mv-code").value.trim();
@@ -541,19 +529,24 @@
     function recordLine(l){
       const code=document.getElementById("l"+l+"-scan").value.trim();
       if(!code)return;
-      let reduced = false;
+      let found=null;
       ["Alfa","Wittion","Jenkins"].forEach(wh=>{
         if(stock[wh]&&stock[wh][code]&&stock[wh][code].qty>0){
           stock[wh][code].qty -= 1;
-          reduced = true;
+          found=stock[wh][code];
         }
       });
-      entries.push({date:document.getElementById("prodDate").value,shift,line:l,operator:document.getElementById("opName").value||"Unknown",reel:code,product:document.getElementById("l"+l+"-product").value,productcode:document.getElementById("l"+l+"-code").value,tonnage:document.getElementById("l"+l+"-ton").value,pallets:document.getElementById("l"+l+"-pal").value,cases:document.getElementById("l"+l+"-cas").value,issue:document.getElementById("l"+l+"-issue").value,stockReduced:reduced});
-      ["scan","product","code","ton","pal","cas","issue"].forEach(f=>document.getElementById("l"+l+"-"+f).value="");
+      entries.push({date:document.getElementById("prodDate").value,shift,line:l,operator:document.getElementById("opName").value||"Unknown",reel:code,product:found?.type||"",ply:found?.ply||"",tonnage:found?.weight||"",productcode:"",pallets:"",cases:"",issue:""});
+      document.getElementById("l"+l+"-scan").value="";
+      document.getElementById("l"+l+"-info").innerHTML="";
       save();load();
     }
     function toggleShift(){shift=shift==="Day"?"Night":"Day";document.getElementById("shiftBadge").textContent=shift+" Shift";}
-    function saveClean(){entries.push({date:document.getElementById("prodDate").value,shift,type:"cleaning",time:document.getElementById("clean-time").value,checkedBy:document.getElementById("clean-by").value,issue:["m","f","a","w"].filter(id=>document.getElementById("c-"+id).checked).join(",")+" "+document.getElementById("c-notes").value});save();document.getElementById("c-msg").textContent="Saved";}
+    function saveClean(){
+      const photo=document.getElementById("c-photo").files[0];
+      entries.push({date:document.getElementById("prodDate").value,shift,type:"cleaning",time:document.getElementById("clean-time").value,checkedBy:document.getElementById("clean-by").value,issue:["m","f","a","w"].filter(id=>document.getElementById("c-"+id).checked).join(",")+" "+document.getElementById("c-notes").value,photo:photo?photo.name:""});
+      save();document.getElementById("c-msg").textContent="Saved";
+    }
     function saveSafety(){entries.push({date:document.getElementById("prodDate").value,shift,type:"safety",time:document.getElementById("safety-time").value,checkedBy:document.getElementById("safety-by").value,issue:["p","g","e","h"].filter(id=>document.getElementById("s-"+id).checked).join(",")+" "+document.getElementById("s-notes").value});save();document.getElementById("s-msg").textContent="Saved";}
     function saveSheet(){
       const products=[];
