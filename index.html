@@ -72,7 +72,7 @@
             <div class="stock-card"><h4>Wittion Mill</h4><div id="dash-wittion">0 reels</div></div>
             <div class="stock-card"><h4>Jenkins</h4><div id="dash-jenkins">0 reels</div></div>
           </div>
-          <table id="dashStockTable" style="margin-top:12px; font-size:12px;"><thead><tr><th>Warehouse</th><th>Code</th><th>GSM</th><th>Ply</th><th>Type</th><th>Available</th></tr></thead><tbody></tbody></table>
+          <div id="dashStockByWh"></div>
         </div>
         <div class="section">
           <h3>This Week Incoming Deliveries</h3>
@@ -103,9 +103,9 @@
           <button class="btn btn-success" onclick="addGoodsIn()" style="margin-top:10px;">Add Reel</button>
           <button class="btn btn-secondary" onclick="downloadTemplate()" style="margin-left:8px;">Download CSV Template</button>
           <button class="btn btn-success" onclick="document.getElementById('csvFile').click()" style="margin-left:8px;">Choose CSV File</button>
-          <input type="file" id="csvFile" accept=".csv" style="display:none;" onchange="uploadCSV()">
-          <span id="csvFileName" style="margin-left:8px; color:var(--muted);"></span>
-          <button class="btn btn-success" onclick="uploadCSV()" style="margin-left:8px; display:none;" id="uploadBtn">Upload CSV</button>
+          <input type="file" id="csvFile" accept=".csv" style="display:none;" onchange="previewCSV()">
+          <div id="csvPreview" style="display:none; margin-top:12px; max-height:200px; overflow:auto; background:#0f1c30; padding:10px; border-radius:8px;"></div>
+          <button class="btn btn-success" id="confirmUpload" style="display:none; margin-top:8px;" onclick="confirmCSV()">Confirm Upload</button>
           <p id="gi-msg" style="margin-top:10px;"></p>
         </div>
       </div>
@@ -138,7 +138,8 @@
         <div class="section">
           <h3>All Stock</h3>
           <input id="stockFilter" placeholder="Filter by Code, Type, Warehouse..." oninput="load()" style="margin-bottom:10px; width:100%;">
-          <table id="stockTable"><thead><tr><th>ReelCode</th><th>Reel Id</th><th>GSM</th><th>Ply</th><th>Type</th><th>Weight</th><th>Price</th><th>Warehouse</th><th>Qty</th><th>PO</th><th>Supplier</th></tr></thead><tbody></tbody></table>
+          <table id="stockTable"><thead><tr><th>ReelCode</th><th>Reel Id</th><th>GSM</th><th>Ply</th><th>Type</th><th>Weight</th><th>Price</th><th>Warehouse</th><th>Status</th><th>PO</th><th>Supplier</th></tr></thead><tbody></tbody></table>
+          <button class="btn btn-secondary" onclick="downloadStock()" style="margin-top:10px;">Download All Reels CSV</button>
           <h4 style="margin-top:16px;">Move Stock Between Warehouses</h4>
           <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:8px;">
             <input id="mv-code" placeholder="Reel Code">
@@ -240,7 +241,7 @@
         </div>
 
         <div class="section"><h3>Today’s Reel → Product Breakdown</h3>
-          <table id="reelBreakdown"><thead><tr><th>Line</th><th>Reel Code</th><th>Type</th><th>Tonnage</th><th>Product Code</th><th>Pallets</th><th>Cases</th></tr></thead><tbody></tbody></table>
+          <table id="reelBreakdown"><thead><tr><th>Line</th><th>Reel Code</th><th>Type</th><th>Ply</th><th>Weight</th><th>Product Code</th><th>Pallets</th><th>Cases</th><th>Add</th></tr></thead><tbody></tbody></table>
         </div>
         <div class="section"><h3>Cleaning Check</h3>
           <input id="clean-time" type="time">
@@ -365,24 +366,29 @@
       const rb=document.querySelector("#reelBreakdown tbody");
       if(rb){
         const todayEntries=entries.filter(e=>e.date===today&&e.reel);
-        rb.innerHTML=todayEntries.map(e=>`<tr><td>${e.line}</td><td>${e.reel}</td><td>${e.product||""}</td><td>${e.tonnage||""}</td><td>${e.productcode||""}</td><td>${e.pallets||""}</td><td>${e.cases||""}</td></tr>`).join("")||"<tr><td colspan=7>None today</td></tr>";
+        rb.innerHTML=todayEntries.map((e,i)=>`<tr><td>${e.line}</td><td>${e.reel}</td><td>${e.product||""}</td><td>${e.ply||""}</td><td>${e.tonnage||""}</td><td><input id="bp-code-${i}" value="${e.productcode||""}" placeholder="Code"></td><td><input id="bp-pal-${i}" type="number" value="${e.pallets||""}" placeholder="Pallets"></td><td><input id="bp-cas-${i}" type="number" value="${e.cases||""}" placeholder="Cases"></td><td><button class="btn" onclick="updateBreakdown(${i})">Save</button></td></tr>`).join("")||"<tr><td colspan=9>None today</td></tr>";
       }
       const tb=document.querySelector("#stockTable tbody");if(tb){
         const f=(document.getElementById("stockFilter")||{}).value||"";
         let r="";
         ["Alfa","Wittion","Jenkins"].forEach(wh=>Object.entries(stock[wh]||{}).forEach(([c,d])=>{
           const row=`${c} ${d.reelId||""} ${d.type||""} ${wh} ${d.po||""} ${d.supplier||""}`;
-          if(!f||row.toLowerCase().includes(f.toLowerCase())) r+=`<tr><td>${c}</td><td>${d.reelId||""}</td><td>${d.gsm||""}</td><td>${d.ply||""}</td><td>${d.type||""}</td><td>${d.weight||""}</td><td>${d.price||""}</td><td>${wh}</td><td>${d.qty}</td><td>${d.po||""}</td><td>${d.supplier||""}</td></tr>`;
+          if(!f||row.toLowerCase().includes(f.toLowerCase())) r+=`<tr><td>${c}</td><td>${d.reelId||""}</td><td>${d.gsm||""}</td><td>${d.ply||""}</td><td>${d.type||""}</td><td>${d.weight||""}</td><td>${d.price||""}</td><td>${wh}</td><td>${d.consumed?"Consumed":"Available"}</td><td>${d.po||""}</td><td>${d.supplier||""}</td></tr>`;
         }));
         tb.innerHTML=r||"<tr><td colspan=11>None</td></tr>";
       }
-      const dashTb=document.querySelector("#dashStockTable tbody");
-      const prodTb=document.querySelector("#prodStockTable tbody");
-      if(dashTb||prodTb){
-        let r="";
-        ["Alfa","Wittion","Jenkins"].forEach(wh=>Object.entries(stock[wh]||{}).forEach(([c,d])=>r+=`<tr><td>${wh}</td><td>${c}</td><td>${d.gsm||""}</td><td>${d.ply||""}</td><td>${d.type||""}</td><td>${d.qty}</td></tr>`));
-        if(dashTb)dashTb.innerHTML=r||"<tr><td colspan=6>None</td></tr>";
-        if(prodTb)prodTb.innerHTML=r||"<tr><td colspan=6>None</td></tr>";
+      const dashWh=document.getElementById("dashStockByWh");
+      if(dashWh){
+        let html="";
+        ["Alfa","Wittion","Jenkins"].forEach(wh=>{
+          const items=Object.entries(stock[wh]||{}).filter(([c,d])=>!d.consumed);
+          if(items.length){
+            html+=`<h4 style="margin:12px 0 6px;">${wh}</h4><table style='font-size:12px;'><thead><tr><th>Code</th><th>GSM</th><th>Ply</th><th>Type</th><th>Available</th></tr></thead><tbody>`;
+            items.forEach(([c,d])=>html+=`<tr><td>${c}</td><td>${d.gsm||""}</td><td>${d.ply||""}</td><td>${d.type||""}</td><td>${d.qty}</td></tr>`);
+            html+="</tbody></table>";
+          }
+        });
+        dashWh.innerHTML=html||"<p>No stock</p>";
       }
       renderWeek();renderChart();
     }
@@ -417,6 +423,76 @@
     }
     addProductRow();
 
+    function updateBreakdown(i){
+      const today=document.getElementById("prodDate").value;
+      const todayEntries=entries.filter(e=>e.date===today&&e.reel);
+      if(todayEntries[i]){
+        todayEntries[i].productcode=document.getElementById("bp-code-"+i).value;
+        todayEntries[i].pallets=document.getElementById("bp-pal-"+i).value;
+        todayEntries[i].cases=document.getElementById("bp-cas-"+i).value;
+        save();load();
+      }
+    }
+    let pendingCSV=null;
+    function previewCSV(){
+      const file=document.getElementById("csvFile").files[0];
+      if(!file)return;
+      const reader=new FileReader();
+      reader.onload=function(e){
+        const lines=e.target.result.split("\n").slice(1).filter(l=>l.trim());
+        pendingCSV=lines;
+        let html="<strong>Preview ("+lines.length+" rows)</strong><br><table style='font-size:11px;'><tr><th>Code</th><th>Id</th><th>GSM</th><th>Type</th><th>Weight</th><th>Price</th><th>WH</th></tr>";
+        lines.slice(0,20).forEach(l=>{
+          const p=l.split(",").map(x=>x.trim());
+          html+=`<tr><td>${p[3]||""}</td><td>${p[4]||""}</td><td>${p[5]||""}</td><td>${p[7]||""}</td><td>${p[8]||""}</td><td>${p[9]||""}</td><td>${p[13]||""}</td></tr>`;
+        });
+        html+="</table>"+(lines.length>20?"<br>... and "+(lines.length-20)+" more":"");
+        document.getElementById("csvPreview").innerHTML=html;
+        document.getElementById("csvPreview").style.display="block";
+        document.getElementById("confirmUpload").style.display="inline-block";
+      };
+      reader.readAsText(file);
+    }
+    function confirmCSV(){
+      if(!pendingCSV)return;
+      let added=0;
+      pendingCSV.forEach(line=>{
+        const p=line.split(",").map(x=>x.trim());
+        if(p.length<14)return;
+        const reelCode=p[3],reelId=p[4],weight=p[8],price=p[9];
+        if(!reelCode||!reelId||!weight||!price)return;
+        const wh=(p[13]||"Alfa").trim();
+        let warehouse="Alfa";
+        if(wh.toLowerCase().includes("witt"))warehouse="Wittion";
+        else if(wh.toLowerCase().includes("jenk"))warehouse="Jenkins";
+        else warehouse=wh;
+        if(!stock[warehouse])stock[warehouse]={};
+        if(!stock[warehouse][reelCode])stock[warehouse][reelCode]={qty:0};
+        stock[warehouse][reelCode].qty+=1;
+        stock[warehouse][reelCode].reelId=reelId;
+        stock[warehouse][reelCode].gsm=p[5];
+        stock[warehouse][reelCode].ply=p[6];
+        stock[warehouse][reelCode].type=p[7];
+        stock[warehouse][reelCode].price=price;
+        stock[warehouse][reelCode].weight=weight;
+        stock[warehouse][reelCode].po=p[0];
+        stock[warehouse][reelCode].supplier=p[1];
+        added++;
+      });
+      save();load();
+      document.getElementById("gi-msg").textContent=added+" reels added";
+      document.getElementById("csvPreview").style.display="none";
+      document.getElementById("confirmUpload").style.display="none";
+      pendingCSV=null;
+    }
+    function downloadStock(){
+      let csv="ReelCode,Reel Id,GSM,Ply,Type,Weight,Price,Warehouse,Status,PO,Supplier\n";
+      ["Alfa","Wittion","Jenkins"].forEach(wh=>Object.entries(stock[wh]||{}).forEach(([c,d])=>{
+        csv+=`${c},${d.reelId||""},${d.gsm||""},${d.ply||""},${d.type||""},${d.weight||""},${d.price||""},${wh},${d.consumed?"Consumed":"Available"},${d.po||""},${d.supplier||""}\n`;
+      }));
+      const blob=new Blob([csv],{type:"text/csv"});
+      const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="ITC_Stock.csv";a.click();
+    }
     function autoFill(l){
       const code=document.getElementById("l"+l+"-scan").value.trim();
       if(!code)return;
@@ -454,48 +530,6 @@
       a.href = URL.createObjectURL(blob);
       a.download = "ITC_Reel_Template.csv";
       a.click();
-    }
-    function uploadCSV(){
-      const file = document.getElementById("csvFile").files[0];
-      if(!file){document.getElementById("gi-msg").textContent="No file selected";return;}
-      document.getElementById("csvFileName").textContent = file.name;
-      document.getElementById("uploadBtn").style.display = "inline-block";
-      const reader = new FileReader();
-      reader.onload = function(e){
-        const lines = e.target.result.split("\n").slice(1);
-        let added = 0;
-        lines.forEach(line=>{
-          if(!line.trim())return;
-          const p = line.split(",").map(x=>x.trim());
-          if(p.length<14)return;
-          const reelCode = p[3];
-          const reelId = p[4];
-          const weight = p[8];
-          const price = p[9];
-          if(!reelCode || !reelId || !weight || !price) return;
-          const wh = (p[13]||"Alfa").trim();
-          let warehouse = "Alfa";
-          if(wh.toLowerCase().includes("witt"))warehouse="Wittion";
-          else if(wh.toLowerCase().includes("jenk"))warehouse="Jenkins";
-          else warehouse = wh;
-          if(!stock[warehouse])stock[warehouse]={};
-          if(!stock[warehouse][reelCode])stock[warehouse][reelCode]={qty:0};
-          stock[warehouse][reelCode].qty += 1;
-          stock[warehouse][reelCode].reelId = reelId;
-          stock[warehouse][reelCode].gsm = p[5];
-          stock[warehouse][reelCode].ply = p[6];
-          stock[warehouse][reelCode].type = p[7];
-          stock[warehouse][reelCode].price = price;
-          stock[warehouse][reelCode].weight = weight;
-          stock[warehouse][reelCode].po = p[0];
-          stock[warehouse][reelCode].supplier = p[1];
-          added++;
-        });
-        save();load();
-        document.getElementById("gi-msg").textContent = added + " reels added from CSV";
-        document.getElementById("uploadBtn").style.display = "none";
-      };
-      reader.readAsText(file);
     }
 
     function changeWeek(d){week+=d;renderCal();}
