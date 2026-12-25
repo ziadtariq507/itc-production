@@ -44,7 +44,6 @@
       <p id="loginError" style="color:#ef4444; margin-top:10px; text-align:center;"></p>
     </div>
   </div>
-
   <div id="mainApp" style="display:none;">
     <div class="sidebar">
       <div style="padding:0 22px 16px; font-weight:700; font-size:18px;">ITC Production</div>
@@ -65,505 +64,66 @@
           <div class="stock-card"><strong>Today Entries</strong><div id="dash-today" style="font-size:28px; font-weight:700;">0</div></div>
           <div class="stock-card"><strong>Stock Value</strong><div id="dash-value" style="font-size:24px; font-weight:700; color:#059669;">£0</div></div>
         </div>
-        <div class="section">
-          <h3>Warehouse Stock</h3>
-          <div class="stock-grid">
-            <div class="stock-card"><h4>Alfa</h4><div id="dash-alfa">0 reels</div></div>
-            <div class="stock-card"><h4>Wittion Mill</h4><div id="dash-wittion">0 reels</div></div>
-            <div class="stock-card"><h4>Jenkins</h4><div id="dash-jenkins">0 reels</div></div>
-          </div>
-          <div id="dashStockByWh"></div>
-        </div>
-        <div class="section">
-          <h3>This Week Incoming Deliveries</h3>
-          <div id="weekDel" style="display:grid; grid-template-columns:repeat(7,1fr); gap:8px; text-align:center; margin-top:10px;"></div>
-        </div>
-        <div class="section">
-          <h3>Line Performance (Today)</h3>
-          <canvas id="lineChart" height="100"></canvas>
-        </div>
-        <div class="section">
-          <h3>Weekly Line Performance</h3>
-          <canvas id="weekChart" height="100"></canvas>
-        </div>
+        <div class="section"><h3>This Week Incoming Deliveries</h3><div id="weekDel" style="display:grid; grid-template-columns:repeat(7,1fr); gap:8px; text-align:center; margin-top:10px;"></div></div>
+        <div class="section"><h3>Warehouse Stock</h3><div class="stock-grid"><div class="stock-card"><h4>Alfa</h4><div id="dash-alfa">0 reels</div></div><div class="stock-card"><h4>Wittion Mill</h4><div id="dash-wittion">0 reels</div></div><div class="stock-card"><h4>Jenkins</h4><div id="dash-jenkins">0 reels</div></div></div><div id="dashStockByWh"></div></div>
+        <div class="section"><h3>Line Performance (Today)</h3><canvas id="lineChart" height="100"></canvas></div>
+        <div class="section"><h3>Weekly Line Performance</h3><canvas id="weekChart" height="100"></canvas></div>
       </div>
-
-      <div id="section-goods" class="section-hidden">
-        <div class="section">
-          <h3>Goods In</h3>
-          <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px;">
-            <input id="gi-code" placeholder="Product Code">
-            <input id="gi-gsm" type="number" placeholder="GSM">
-            <input id="gi-ply" type="number" placeholder="Ply">
-            <input id="gi-type" placeholder="Type">
-            <input id="gi-price" type="number" placeholder="Price/ton">
-            <select id="gi-wh"><option value="">Warehouse</option><option>Alfa</option><option>Wittion</option><option>Jenkins</option></select>
-            <input id="gi-qty" type="number" value="1" placeholder="Qty">
-          </div>
-          <button class="btn btn-success" onclick="addGoodsIn()" style="margin-top:10px;">Add Reel</button>
-          <button class="btn btn-secondary" onclick="downloadTemplate()" style="margin-left:8px;">Download CSV Template</button>
-          <button class="btn btn-success" onclick="document.getElementById('csvFile').click()" style="margin-left:8px;">Choose CSV File</button>
-          <input type="file" id="csvFile" accept=".csv" style="display:none;" onchange="previewCSV()">
-          <div id="csvPreview" style="display:none; margin-top:12px; max-height:200px; overflow:auto; background:#0f1c30; padding:10px; border-radius:8px;"></div>
-          <button class="btn btn-success" id="confirmUpload" style="display:none; margin-top:8px;" onclick="confirmCSV()">Confirm Upload</button>
-          <p id="gi-msg" style="margin-top:10px;"></p>
-        </div>
-      </div>
-
-      <div id="section-calendar" class="section-hidden">
-        <div class="section">
-          <h3>Goods In Calendar</h3>
-          <div style="display:flex; gap:8px; margin-bottom:12px;">
-            <button class="btn btn-secondary" onclick="changeWeek(-1)">Prev</button>
-            <span id="weekLabel">This Week</span>
-            <button class="btn btn-secondary" onclick="changeWeek(1)">Next</button>
-          </div>
-          <div id="calGrid" style="display:grid; grid-template-columns:50px repeat(5,1fr); gap:3px;"></div>
-          <h4 style="margin-top:16px;">Book Delivery</h4>
-          <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:8px;">
-            <input type="date" id="cal-date">
-            <input type="time" id="cal-time" value="08:00">
-            <input id="cal-po" placeholder="PO">
-            <input id="cal-supplier" placeholder="Supplier">
-            <input id="cal-code" placeholder="Code">
-            <input id="cal-qty" type="number" value="1">
-            <select id="cal-wh"><option value="">Warehouse</option><option>Alfa</option><option>Wittion</option><option>Jenkins</option></select>
-          </div>
-          <button class="btn btn-success" onclick="bookDelivery()" style="margin-top:8px;">Book</button>
-          <table id="calTable"><thead><tr><th>Date</th><th>Time</th><th>PO</th><th>Supplier</th><th>Code</th><th>GSM</th><th>Qty</th><th>WH</th><th>Status</th><th></th></tr></thead><tbody></tbody></table>
-        </div>
-      </div>
-
-      <div id="section-stock" class="section-hidden">
-        <div class="section">
-          <h3>All Stock</h3>
-          <input id="stockFilter" placeholder="Filter by Code, Type, Warehouse..." oninput="load()" style="margin-bottom:10px; width:100%;">
-          <div style="max-height:600px; overflow-y:auto; border:1px solid var(--border); border-radius:8px;">
-            <table id="stockTable"><thead style="position:sticky; top:0; background:var(--card);"><tr><th>ReelCode</th><th>Reel Id</th><th>GSM</th><th>Ply</th><th>Type</th><th>Weight</th><th>Price</th><th>Warehouse</th><th>Status</th><th>PO</th><th>Supplier</th></tr></thead><tbody></tbody></table>
-          </div>
-          <button class="btn btn-secondary" onclick="downloadStock()" style="margin-top:10px;">Download All Reels CSV</button>
-          <h4 style="margin-top:16px;">Move Stock Between Warehouses</h4>
-          <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:8px;">
-            <input id="mv-code" placeholder="Reel Code">
-            <select id="mv-from"><option value="">From</option><option>Alfa</option><option>Wittion</option><option>Jenkins</option></select>
-            <select id="mv-to"><option value="">To</option><option>Alfa</option><option>Wittion</option><option>Jenkins</option></select>
-            <input id="mv-qty" type="number" value="1" placeholder="Qty">
-          </div>
-          <button class="btn" onclick="moveStock()" style="margin-top:8px;">Move Stock</button>
-          <p id="mv-msg"></p>
-        </div>
-      </div>
-
-      <div id="section-users" class="section-hidden">
-        <div class="section">
-          <h3>Users</h3>
-          <table>
-            <tr><th>Username</th><th>Role</th><th>Password</th></tr>
-            <tr><td>ziad</td><td>Admin</td><td>ziad2026</td></tr>
-            <tr><td>day1</td><td>Day Supervisor</td><td>dayshift1</td></tr>
-            <tr><td>day2</td><td>Day Supervisor</td><td>dayshift2</td></tr>
-            <tr><td>night1</td><td>Night Supervisor</td><td>nightshift1</td></tr>
-            <tr><td>night2</td><td>Night Supervisor</td><td>nightshift2</td></tr>
-            <tr><td>goodsin</td><td>Goods In</td><td>goodsin2026</td></tr>
-            <tr><td>talal</td><td>Finance</td><td>talal2026</td></tr>
-            <tr><td>yas</td><td>Supply Chain</td><td>yas2026</td></tr>
-          </table>
-          <p style="margin-top:12px; color:var(--muted);">Operators ask their supervisor to log in.</p>
-        </div>
-      </div>
-
+      <div id="section-goods" class="section-hidden"><div class="section"><h3>Goods In</h3><div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px;"><input id="gi-code" placeholder="Product Code"><input id="gi-gsm" type="number" placeholder="GSM"><input id="gi-ply" type="number" placeholder="Ply"><input id="gi-type" placeholder="Type"><input id="gi-price" type="number" placeholder="Price/ton"><select id="gi-wh"><option value="">Warehouse</option><option>Alfa</option><option>Wittion</option><option>Jenkins</option></select><input id="gi-qty" type="number" value="1" placeholder="Qty"></div><button class="btn btn-success" onclick="addGoodsIn()" style="margin-top:10px;">Add Reel</button><button class="btn btn-secondary" onclick="downloadTemplate()" style="margin-left:8px;">Download CSV Template</button><button class="btn btn-success" onclick="document.getElementById('csvFile').click()" style="margin-left:8px;">Choose CSV File</button><input type="file" id="csvFile" accept=".csv" style="display:none;" onchange="previewCSV()"><div id="csvPreview" style="display:none; margin-top:12px; max-height:200px; overflow:auto; background:#0f1c30; padding:10px; border-radius:8px;"></div><button class="btn btn-success" id="confirmUpload" style="display:none; margin-top:8px;" onclick="confirmCSV()">Confirm Upload</button><p id="gi-msg" style="margin-top:10px;"></p></div></div>
+      <div id="section-calendar" class="section-hidden"><div class="section"><h3>Goods In Calendar</h3><div style="display:flex; gap:8px; margin-bottom:12px;"><button class="btn btn-secondary" onclick="changeWeek(-1)">Prev</button><span id="weekLabel">This Week</span><button class="btn btn-secondary" onclick="changeWeek(1)">Next</button></div><div id="calGrid" style="display:grid; grid-template-columns:50px repeat(5,1fr); gap:3px;"></div><h4 style="margin-top:16px;">Book Delivery</h4><div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:8px;"><input type="date" id="cal-date"><input type="time" id="cal-time" value="08:00"><input id="cal-po" placeholder="PO"><input id="cal-supplier" placeholder="Supplier"><input id="cal-code" placeholder="Code"><input id="cal-qty" type="number" value="1"><select id="cal-wh"><option value="">Warehouse</option><option>Alfa</option><option>Wittion</option><option>Jenkins</option></select></div><button class="btn btn-success" onclick="bookDelivery()" style="margin-top:8px;">Book</button><table id="calTable"><thead><tr><th>Date</th><th>Time</th><th>PO</th><th>Supplier</th><th>Code</th><th>GSM</th><th>Qty</th><th>WH</th><th>Status</th><th></th></tr></thead><tbody></tbody></table></div></div>
+      <div id="section-stock" class="section-hidden"><div class="section"><h3>All Stock</h3><input id="stockFilter" placeholder="Filter by Code, Type, Warehouse..." oninput="load()" style="margin-bottom:10px; width:100%;"><div style="max-height:600px; overflow-y:auto; border:1px solid var(--border); border-radius:8px;"><table id="stockTable"><thead style="position:sticky; top:0; background:var(--card);"><tr><th>ReelCode</th><th>Reel Id</th><th>GSM</th><th>Ply</th><th>Type</th><th>Weight</th><th>Price</th><th>Warehouse</th><th>Status</th><th>PO</th><th>Supplier</th></tr></thead><tbody></tbody></table></div><button class="btn btn-secondary" onclick="downloadStock()" style="margin-top:10px;">Download All Reels CSV</button><h4 style="margin-top:16px;">Move Stock Between Warehouses</h4><div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:8px;"><input id="mv-code" placeholder="Reel Code"><select id="mv-from"><option value="">From</option><option>Alfa</option><option>Wittion</option><option>Jenkins</option></select><select id="mv-to"><option value="">To</option><option>Alfa</option><option>Wittion</option><option>Jenkins</option></select><input id="mv-qty" type="number" value="1" placeholder="Qty"></div><button class="btn" onclick="moveStock()" style="margin-top:8px;">Move Stock</button><p id="mv-msg"></p></div></div>
+      <div id="section-users" class="section-hidden"><div class="section"><h3>Users</h3><table><tr><th>Username</th><th>Role</th><th>Password</th></tr><tr><td>ziad</td><td>Admin</td><td>ziad2026</td></tr><tr><td>day1</td><td>Day Supervisor</td><td>dayshift1</td></tr><tr><td>day2</td><td>Day Supervisor</td><td>dayshift2</td></tr><tr><td>night1</td><td>Night Supervisor</td><td>nightshift1</td></tr><tr><td>night2</td><td>Night Supervisor</td><td>nightshift2</td></tr><tr><td>goodsin</td><td>Goods In</td><td>goodsin2026</td></tr><tr><td>talal</td><td>Finance</td><td>talal2026</td></tr><tr><td>yas</td><td>Supply Chain</td><td>yas2026</td></tr></table><p style="margin-top:12px; color:var(--muted);">Operators ask their supervisor to log in.</p></div></div>
       <div id="section-production" class="section-hidden">
-        <div class="section">
-          <h3>All Warehouse Stock</h3>
-          <table id="prodStockTable" style="font-size:12px;"><thead><tr><th>Warehouse</th><th>Code</th><th>GSM</th><th>Ply</th><th>Type</th><th>Available</th></tr></thead><tbody></tbody></table>
-        </div>
-        <div class="section">
-          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
-            <input id="opName" placeholder="Operator Name">
-            <input id="supName" placeholder="Supervisor Name">
-            <input type="date" id="prodDate">
-            <span id="shiftBadge" class="btn">Day Shift</span>
-            <button class="btn" onclick="toggleShift()">Switch Shift</button>
-          </div>
-          <div class="line-tabs">
-            <div class="line-tab active" onclick="showLine(1)">Line 1</div>
-            <div class="line-tab" onclick="showLine(2)">Line 2</div>
-            <div class="line-tab" onclick="showLine(3)">Line 3</div>
-            <div class="line-tab" onclick="showLine(4)">Line 4</div>
-          </div>
-        </div>
-
-        <div id="line-1" class="line-panel">
-          <div class="section"><h3>Line 1 – Scan Reel</h3>
-            <input id="l1-scan" placeholder="Scan / Enter Reel Code" style="width:100%; margin-bottom:8px;" onchange="autoFill(1)">
-            <div id="l1-info" style="font-size:13px; color:var(--muted); margin-bottom:8px;"></div>
-            <button class="btn" onclick="recordLine(1)">Record Entry</button>
-          </div>
-        </div>
-        <div id="line-2" class="line-panel" style="display:none;">
-          <div class="section"><h3>Line 2 – Scan Reel</h3>
-            <input id="l2-scan" placeholder="Scan / Enter Reel Code" style="width:100%; margin-bottom:8px;" onchange="autoFill(2)">
-            <div id="l2-info" style="font-size:13px; color:var(--muted); margin-bottom:8px;"></div>
-            <button class="btn" onclick="recordLine(2)">Record Entry</button>
-          </div>
-        </div>
-        <div id="line-3" class="line-panel" style="display:none;">
-          <div class="section"><h3>Line 3 – Scan Reel</h3>
-            <input id="l3-scan" placeholder="Scan / Enter Reel Code" style="width:100%; margin-bottom:8px;" onchange="autoFill(3)">
-            <div id="l3-info" style="font-size:13px; color:var(--muted); margin-bottom:8px;"></div>
-            <button class="btn" onclick="recordLine(3)">Record Entry</button>
-          </div>
-        </div>
-        <div id="line-4" class="line-panel" style="display:none;">
-          <div class="section"><h3>Line 4 – Scan Reel</h3>
-            <input id="l4-scan" placeholder="Scan / Enter Reel Code" style="width:100%; margin-bottom:8px;" onchange="autoFill(4)">
-            <div id="l4-info" style="font-size:13px; color:var(--muted); margin-bottom:8px;"></div>
-            <button class="btn" onclick="recordLine(4)">Record Entry</button>
-          </div>
-        </div>
-
-        <div class="section"><h3>Today’s Reel → Product Breakdown</h3>
-          <table id="reelBreakdown"><thead><tr><th>Line</th><th>Reel Code</th><th>Type</th><th>Ply</th><th>Weight</th><th>Product Code</th><th>Pallets</th><th>Cases</th><th>Issue/Downtime</th><th>Photo</th><th>Save</th></tr></thead><tbody></tbody></table>
-        </div>
-        <div class="section"><h3>Cleaning Check</h3>
-          <input id="clean-time" type="time">
-          <input id="clean-by" placeholder="Checked by">
-          <br><label><input type="checkbox" id="c-m"> Machines cleaned</label><br>
-          <label><input type="checkbox" id="c-f"> Floor cleaned</label><br>
-          <label><input type="checkbox" id="c-a"> Work area tidy</label><br>
-          <label><input type="checkbox" id="c-w"> Waste removed</label><br>
-          <input id="c-notes" placeholder="Notes" style="margin-top:8px;">
-          <input type="file" id="c-photo" accept="image/*" style="margin-top:8px;">
-          <button class="btn" onclick="saveClean()">Save</button><p id="c-msg"></p>
-        </div>
-        <div class="section"><h3>Safety Check</h3>
-          <input id="safety-time" type="time">
-          <input id="safety-by" placeholder="Checked by">
-          <br><label><input type="checkbox" id="s-p"> PPE worn</label><br>
-          <label><input type="checkbox" id="s-g"> Machine guards in place</label><br>
-          <label><input type="checkbox" id="s-e"> Emergency stops checked</label><br>
-          <label><input type="checkbox" id="s-h"> No hazards present</label><br>
-          <input id="s-notes" placeholder="Notes" style="margin-top:8px;"><button class="btn" onclick="saveSafety()">Save</button><p id="s-msg"></p>
-        </div>
-        <div class="section"><h3>Production Check Sheet</h3>
-          <input id="pcs-sup" placeholder="Supervisor"><input id="pcs-op" placeholder="Operator">
-          <h4 style="margin:12px 0 6px;">Products Made (up to 15)</h4>
-          <div id="productRows"></div>
-          <button class="btn btn-secondary" onclick="addProductRow()">+ Add Product</button>
-          <h4 style="margin:16px 0 6px;">Quality Checks</h4>
-          <div style="display:grid; grid-template-columns:140px 1fr 1fr 1fr; gap:6px; font-size:13px;">
-            <div>Product Code</div><input id="qc-code-08" placeholder="08:00"><input id="qc-code-12" placeholder="12:00"><input id="qc-code-04" placeholder="04:00">
-            <div>Paper Grammage</div><input id="qc-gsm-08"><input id="qc-gsm-12"><input id="qc-gsm-04">
-            <div>No of Ply's</div><input id="qc-ply-08"><input id="qc-ply-12"><input id="qc-ply-04">
-            <div>Blue Dye Leak Test</div><input id="qc-leak-08"><input id="qc-leak-12"><input id="qc-leak-04">
-            <div>No of Sheets</div><input id="qc-sheets-08"><input id="qc-sheets-12"><input id="qc-sheets-04">
-            <div>Perforation Length</div><input id="qc-perf-08"><input id="qc-perf-12"><input id="qc-perf-04">
-            <div>Roll Diameter</div><input id="qc-diam-08"><input id="qc-diam-12"><input id="qc-diam-04">
-            <div>Cut Length</div><input id="qc-cut-08"><input id="qc-cut-12"><input id="qc-cut-04">
-            <div>Lamination Check</div><input id="qc-lam-08"><input id="qc-lam-12"><input id="qc-lam-04">
-            <div>Emboss Check</div><input id="qc-emb-08"><input id="qc-emb-12"><input id="qc-emb-04">
-          </div>
-          <h4 style="margin:16px 0 6px;">Housekeeping</h4>
-          <label>Floor free of debris: <select id="pcs-floor"><option>Yes</option><option>No</option></select></label><br>
-          <label>Waste bins emptied: <select id="pcs-waste"><option>Yes</option><option>No</option></select></label><br>
-          <label>Logsaw Cleaned: <select id="pcs-logsaw"><option>Yes</option><option>No</option></select></label>
-          <textarea id="pcs-com" placeholder="Comments / Corrective Actions" style="width:100%; margin-top:8px;"></textarea>
-          <button class="btn btn-success" onclick="saveSheet()">Save Check Sheet</button><p id="pcs-msg"></p>
-        </div>
+        <div class="section"><h3>All Warehouse Stock</h3><table id="prodStockTable" style="font-size:12px;"><thead><tr><th>Warehouse</th><th>Code</th><th>GSM</th><th>Ply</th><th>Type</th><th>Available</th></tr></thead><tbody></tbody></table></div>
+        <div class="section"><div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;"><input id="opName" placeholder="Operator Name"><input id="supName" placeholder="Supervisor Name"><input type="date" id="prodDate"><span id="shiftBadge" class="btn">Day Shift</span><button class="btn" onclick="toggleShift()">Switch Shift</button></div><div class="line-tabs"><div class="line-tab active" onclick="showLine(1)">Line 1</div><div class="line-tab" onclick="showLine(2)">Line 2</div><div class="line-tab" onclick="showLine(3)">Line 3</div><div class="line-tab" onclick="showLine(4)">Line 4</div></div></div>
+        <div id="line-1" class="line-panel"><div class="section"><h3>Line 1 – Scan Reel</h3><input id="l1-scan" placeholder="Scan / Enter Reel Code" style="width:100%; margin-bottom:8px;" onchange="autoFill(1)"><div id="l1-info" style="font-size:13px; color:var(--muted); margin-bottom:8px;"></div><button class="btn" onclick="recordLine(1)">Record Entry</button></div></div>
+        <div id="line-2" class="line-panel" style="display:none;"><div class="section"><h3>Line 2 – Scan Reel</h3><input id="l2-scan" placeholder="Scan / Enter Reel Code" style="width:100%; margin-bottom:8px;" onchange="autoFill(2)"><div id="l2-info" style="font-size:13px; color:var(--muted); margin-bottom:8px;"></div><button class="btn" onclick="recordLine(2)">Record Entry</button></div></div>
+        <div id="line-3" class="line-panel" style="display:none;"><div class="section"><h3>Line 3 – Scan Reel</h3><input id="l3-scan" placeholder="Scan / Enter Reel Code" style="width:100%; margin-bottom:8px;" onchange="autoFill(3)"><div id="l3-info" style="font-size:13px; color:var(--muted); margin-bottom:8px;"></div><button class="btn" onclick="recordLine(3)">Record Entry</button></div></div>
+        <div id="line-4" class="line-panel" style="display:none;"><div class="section"><h3>Line 4 – Scan Reel</h3><input id="l4-scan" placeholder="Scan / Enter Reel Code" style="width:100%; margin-bottom:8px;" onchange="autoFill(4)"><div id="l4-info" style="font-size:13px; color:var(--muted); margin-bottom:8px;"></div><button class="btn" onclick="recordLine(4)">Record Entry</button></div></div>
+        <div class="section"><h3>Today’s Reel → Product Breakdown</h3><table id="reelBreakdown"><thead><tr><th>Line</th><th>Reel Code</th><th>Type</th><th>Ply</th><th>Weight</th><th>Product Code</th><th>Pallets</th><th>Cases</th><th>Issue/Downtime</th><th>Photo</th><th>Save</th></tr></thead><tbody></tbody></table></div>
+        <div class="section"><h3>Cleaning Check</h3><input id="clean-time" type="time"><input id="clean-by" placeholder="Checked by"><br><label><input type="checkbox" id="c-m"> Machines cleaned</label><br><label><input type="checkbox" id="c-f"> Floor cleaned</label><br><label><input type="checkbox" id="c-a"> Work area tidy</label><br><label><input type="checkbox" id="c-w"> Waste removed</label><br><input id="c-notes" placeholder="Notes" style="margin-top:8px;"><input type="file" id="c-photo" accept="image/*" style="margin-top:8px;"><button class="btn" onclick="saveClean()">Save</button><p id="c-msg"></p></div>
+        <div class="section"><h3>Safety Check</h3><input id="safety-time" type="time"><input id="safety-by" placeholder="Checked by"><br><label><input type="checkbox" id="s-p"> PPE worn</label><br><label><input type="checkbox" id="s-g"> Machine guards in place</label><br><label><input type="checkbox" id="s-e"> Emergency stops checked</label><br><label><input type="checkbox" id="s-h"> No hazards present</label><br><input id="s-notes" placeholder="Notes" style="margin-top:8px;"><button class="btn" onclick="saveSafety()">Save</button><p id="s-msg"></p></div>
+        <div class="section"><h3>Production Check Sheet</h3><input id="pcs-sup" placeholder="Supervisor"><input id="pcs-op" placeholder="Operator"><h4 style="margin:16px 0 6px;">Quality Checks</h4><table style="font-size:13px;"><tr><th></th><th>08:00</th><th>12:00</th><th>04:00</th></tr><tr><td>Product Code</td><td><input id="qc-code-08"></td><td><input id="qc-code-12"></td><td><input id="qc-code-04"></td></tr><tr><td>Paper Grammage</td><td><input id="qc-gsm-08"></td><td><input id="qc-gsm-12"></td><td><input id="qc-gsm-04"></td></tr><tr><td>No of Ply's</td><td><input id="qc-ply-08"></td><td><input id="qc-ply-12"></td><td><input id="qc-ply-04"></td></tr><tr><td>Blue Dye Leak Test</td><td><input id="qc-leak-08"></td><td><input id="qc-leak-12"></td><td><input id="qc-leak-04"></td></tr><tr><td>No of Sheets</td><td><input id="qc-sheets-08"></td><td><input id="qc-sheets-12"></td><td><input id="qc-sheets-04"></td></tr><tr><td>Perforation Length</td><td><input id="qc-perf-08"></td><td><input id="qc-perf-12"></td><td><input id="qc-perf-04"></td></tr><tr><td>Roll Diameter</td><td><input id="qc-diam-08"></td><td><input id="qc-diam-12"></td><td><input id="qc-diam-04"></td></tr><tr><td>Cut Length</td><td><input id="qc-cut-08"></td><td><input id="qc-cut-12"></td><td><input id="qc-cut-04"></td></tr><tr><td>Lamination Check</td><td><input id="qc-lam-08"></td><td><input id="qc-lam-12"></td><td><input id="qc-lam-04"></td></tr><tr><td>Emboss Check</td><td><input id="qc-emb-08"></td><td><input id="qc-emb-12"></td><td><input id="qc-emb-04"></td></tr></table><h4 style="margin:16px 0 6px;">Housekeeping</h4><label>Floor free of debris: <select id="pcs-floor"><option>Yes</option><option>No</option></select></label><br><label>Waste bins emptied: <select id="pcs-waste"><option>Yes</option><option>No</option></select></label><br><label>Logsaw Cleaned: <select id="pcs-logsaw"><option>Yes</option><option>No</option></select></label><textarea id="pcs-com" placeholder="Comments / Corrective Actions" style="width:100%; margin-top:8px;"></textarea><button class="btn btn-success" onclick="saveSheet()">Save Check Sheet</button><p id="pcs-msg"></p></div>
       </div>
-
-      <div id="section-reports" class="section-hidden">
-        <div class="section">
-          <h3>Reports</h3>
-          <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
-            <button class="btn" onclick="repTab('shift')">Shift Report</button>
-            <button class="btn btn-secondary" onclick="repTab('del')">Incoming Deliveries</button>
-            <button class="btn btn-secondary" onclick="repTab('prod')">Production by Line</button>
-            <button class="btn btn-secondary" onclick="repTab('chk')">Checks & Safety</button>
-          </div>
-          <div id="rep-shift"><button class="btn btn-success" onclick="genShift()">Generate Shift Report</button></div>
-          <div id="rep-del" style="display:none;"><button class="btn btn-success" onclick="genDel()">Generate Delivery Report</button></div>
-          <div id="rep-prod" style="display:none;"><button class="btn btn-success" onclick="genProd()">Generate Production Report</button></div>
-          <div id="rep-chk" style="display:none;"><button class="btn btn-success" onclick="genChk()">Generate Checks Report</button></div>
-          <div id="repArea" style="margin-top:12px;"></div>
-        </div>
-      </div>
+      <div id="section-reports" class="section-hidden"><div class="section"><h3>Reports</h3><div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;"><button class="btn" onclick="repTab('shift')">Shift Report</button><button class="btn btn-secondary" onclick="repTab('del')">Incoming Deliveries</button><button class="btn btn-secondary" onclick="repTab('prod')">Production by Line</button><button class="btn btn-secondary" onclick="repTab('chk')">Checks & Safety</button></div><div id="rep-shift"><button class="btn btn-success" onclick="genShift()">Generate Shift Report</button></div><div id="rep-del" style="display:none;"><button class="btn btn-success" onclick="genDel()">Generate Delivery Report</button></div><div id="rep-prod" style="display:none;"><button class="btn btn-success" onclick="genProd()">Generate Production Report</button></div><div id="rep-chk" style="display:none;"><button class="btn btn-success" onclick="genChk()">Generate Checks Report</button></div><div id="repArea" style="margin-top:12px;"></div></div></div>
     </div>
   </div>
-
   <script>
-    const USERS = {
-      ziad:"ziad2026",
-      day1:"dayshift1",
-      day2:"dayshift2",
-      night1:"nightshift1",
-      night2:"nightshift2",
-      goodsin:"goodsin2026",
-      talal:"talal2026",
-      yas:"yas2026"
-    };
-    localStorage.removeItem("e");
-    localStorage.removeItem("s");
-    localStorage.removeItem("d");
-    let shift="Day", entries=[], stock={"Alfa":{},"Wittion":{},"Jenkins":{}}, dels=[], week=0;
-    document.getElementById("prodDate").valueAsDate = new Date();
-
+    const USERS={ziad:"ziad2026",day1:"dayshift1",day2:"dayshift2",night1:"nightshift1",night2:"nightshift2",goodsin:"goodsin2026",talal:"talal2026",yas:"yas2026"};
+    let shift="Day",entries=[],stock={"Alfa":{},"Wittion":{},"Jenkins":{}},dels=[],week=0;
+    document.getElementById("prodDate").valueAsDate=new Date();
     function showSection(n){["dashboard","goods","calendar","stock","production","reports","users"].forEach(s=>{const el=document.getElementById("section-"+s);if(el)el.classList.toggle("section-hidden",s!==n);});}
-    function doLogin(){
-      const u=document.getElementById("loginUser").value.trim(),p=document.getElementById("loginPass").value;
-      if(USERS[u]===p){
-        document.getElementById("loginScreen").style.display="none";
-        document.getElementById("mainApp").style.display="block";
-        localStorage.setItem("u",u);
-        if(u==="goodsin"){
-          document.querySelectorAll(".sidebar a").forEach(a=>{
-            const t = a.textContent;
-            if(!t.includes("Goods In") && !t.includes("Calendar") && !t.includes("Stock") && !t.includes("Logout")) a.style.display="none";
-          });
-          showSection("goods");
-        } else if(u==="day1"||u==="day2"||u==="night1"||u==="night2"){
-          document.querySelectorAll(".sidebar a").forEach(a=>{
-            if(!a.textContent.includes("Production") && !a.textContent.includes("Logout")) a.style.display="none";
-          });
-          showSection("production");
-        } else {
-          showSection("dashboard");
-        }
-        load();renderCal();
-      } else document.getElementById("loginError").textContent="Wrong login";
-    }
+    function doLogin(){const u=document.getElementById("loginUser").value.trim(),p=document.getElementById("loginPass").value;if(USERS[u]===p){document.getElementById("loginScreen").style.display="none";document.getElementById("mainApp").style.display="block";localStorage.setItem("u",u);if(u==="goodsin"){document.querySelectorAll(".sidebar a").forEach(a=>{const t=a.textContent;if(!t.includes("Goods In")&&!t.includes("Calendar")&&!t.includes("Stock")&&!t.includes("Logout"))a.style.display="none";});showSection("goods");}else if(u==="day1"||u==="day2"||u==="night1"||u==="night2"){document.querySelectorAll(".sidebar a").forEach(a=>{if(!a.textContent.includes("Production")&&!a.textContent.includes("Logout"))a.style.display="none";});showSection("production");}else{showSection("dashboard");}load();renderCal();}else document.getElementById("loginError").textContent="Wrong login";}
     function logout(){localStorage.removeItem("u");location.reload();}
     if(localStorage.getItem("u")){document.getElementById("loginScreen").style.display="none";document.getElementById("mainApp").style.display="block";load();renderCal();}
     function save(){localStorage.setItem("e",JSON.stringify(entries));localStorage.setItem("s",JSON.stringify(stock));localStorage.setItem("d",JSON.stringify(dels));}
-
-    function load(){
-      let t=0,v=0;Object.values(stock).forEach(w=>Object.values(w).forEach(d=>{t+=d.qty||0;v+=(parseFloat(d.price)||0)*(d.qty||0);}));
-      document.getElementById("dash-total").textContent=t;document.getElementById("dash-value").textContent="£"+v.toFixed(0);
-      let alfa=0,witt=0,jenk=0;
-      Object.values(stock.Alfa||{}).forEach(d=>alfa+=d.qty||0);
-      Object.values(stock.Wittion||{}).forEach(d=>witt+=d.qty||0);
-      Object.values(stock.Jenkins||{}).forEach(d=>jenk+=d.qty||0);
-      const elA=document.getElementById("dash-alfa");if(elA)elA.textContent=alfa+" reels";
-      const elW=document.getElementById("dash-wittion");if(elW)elW.textContent=witt+" reels";
-      const elJ=document.getElementById("dash-jenkins");if(elJ)elJ.textContent=jenk+" reels";
-      const today=document.getElementById("prodDate").value;document.getElementById("dash-today").textContent=entries.filter(e=>e.date===today).length;
-      const rb=document.querySelector("#reelBreakdown tbody");
-      if(rb){
-        const todayEntries=entries.filter(e=>e.date===today&&e.reel);
-        rb.innerHTML=todayEntries.map((e,i)=>`<tr><td>${e.line}</td><td>${e.reel}</td><td>${e.product||""}</td><td>${e.ply||""}</td><td>${e.tonnage||""}</td><td><input id="bp-code-${i}" value="${e.productcode||""}" placeholder="Code"></td><td><input id="bp-pal-${i}" type="number" value="${e.pallets||""}" placeholder="Pallets"></td><td><input id="bp-cas-${i}" type="number" value="${e.cases||""}" placeholder="Cases"></td><td><input id="bp-issue-${i}" value="${e.issue||""}" placeholder="Issue"></td><td><input type="file" id="bp-photo-${i}" accept="image/*"></td><td><button class="btn" onclick="updateBreakdown(${i})">Save</button></td></tr>`).join("")||"<tr><td colspan=11>None today</td></tr>";
-      }
-      const tb=document.querySelector("#stockTable tbody");if(tb){
-        const f=(document.getElementById("stockFilter")||{}).value||"";
-        let r="";
-        ["Alfa","Wittion","Jenkins"].forEach(wh=>Object.entries(stock[wh]||{}).forEach(([c,d])=>{
-          const reels=Array.isArray(d.reels)?d.reels:[];
-          reels.forEach(reel=>{
-            const row=`${c} ${reel.reelId||""} ${reel.type||""} ${wh}`;
-            if(!f||row.toLowerCase().includes(f.toLowerCase())) r+=`<tr><td>${c}</td><td>${reel.reelId||""}</td><td>${reel.gsm||""}</td><td>${reel.ply||""}</td><td>${reel.type||""}</td><td>${reel.weight||""}</td><td>${reel.price||""}</td><td>${wh}</td><td>${reel.consumed?"Consumed":"Available"}</td><td>${reel.po||""}</td><td>${reel.supplier||""}</td></tr>`;
-          });
-        }));
-        tb.innerHTML=r||"<tr><td colspan=11>None</td></tr>";
-      }
-      const dashWh=document.getElementById("dashStockByWh");
-      if(dashWh){
-        const codes=new Set();
-        ["Alfa","Wittion","Jenkins"].forEach(wh=>Object.keys(stock[wh]||{}).forEach(c=>codes.add(c)));
-        let html="<table style='font-size:12px;'><thead><tr><th>Code</th><th>GSM</th><th>Ply</th><th>Type</th><th>Alfa</th><th>Wittion</th><th>Jenkins</th></tr></thead><tbody>";
-        codes.forEach(c=>{
-          const a=stock.Alfa?.[c]||{},w=stock.Wittion?.[c]||{},j=stock.Jenkins?.[c]||{};
-          const gsm=a.gsm||w.gsm||j.gsm||"";
-          const ply=a.ply||w.ply||j.ply||"";
-          const type=a.type||w.type||j.type||"";
-          html+=`<tr><td>${c}</td><td>${gsm}</td><td>${ply}</td><td>${type}</td><td>${a.qty||0}</td><td>${w.qty||0}</td><td>${j.qty||0}</td></tr>`;
-        });
-        html+="</tbody></table>";
-        dashWh.innerHTML=html||"<p>No stock</p>";
-      }
-      renderWeek();renderChart();
-    }
-    function renderWeek(){
-      const el=document.getElementById("weekDel");if(!el)return;
-      const days=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];const today=new Date();const start=new Date(today);start.setDate(today.getDate()-today.getDay()+1);
-      let h="";for(let i=0;i<7;i++){const d=new Date(start);d.setDate(start.getDate()+i);const ds=d.toISOString().slice(0,10);const c=dels.filter(x=>x.date===ds&&x.status==="Booked").length;h+=`<div style="background:#1e3a5f;padding:8px;border-radius:8px;"><strong>${days[i]}</strong><br>${c}</div>`;}el.innerHTML=h;
-    }
-    function renderChart(){
-      const c=document.getElementById("lineChart");if(!c||typeof Chart==="undefined")return;
-      const today=document.getElementById("prodDate").value;const se=entries.filter(e=>e.date===today);
-      const data=[1,2,3,4].map(i=>se.filter(e=>e.line==i).length);
-      if(window.lc)window.lc.destroy();
-      window.lc=new Chart(c,{type:"bar",data:{labels:["Line 1","Line 2","Line 3","Line 4"],datasets:[{label:"Today",data,backgroundColor:"#2563eb"}]},options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}});
-      const wc=document.getElementById("weekChart");
-      if(wc){
-        const weekStart=new Date();weekStart.setDate(weekStart.getDate()-weekStart.getDay()+1);
-        const wData=[1,2,3,4].map(i=>entries.filter(e=>e.line==i&&new Date(e.date)>=weekStart).length);
-        if(window.wc)window.wc.destroy();
-        window.wc=new Chart(wc,{type:"bar",data:{labels:["Line 1","Line 2","Line 3","Line 4"],datasets:[{label:"This Week",data:wData,backgroundColor:"#059669"}]},options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}});
-      }
-    }
-
-    let productCount = 0;
-    function addProductRow(){
-      if(productCount>=15)return;
-      productCount++;
-      const div=document.createElement("div");
-      div.style.marginBottom="6px";
-      div.innerHTML=`<input placeholder="Product Code" id="prod-code-${productCount}"> <input type="number" placeholder="Pallets" id="prod-pal-${productCount}"> <input type="number" placeholder="Cases" id="prod-cas-${productCount}">`;
-      document.getElementById("productRows").appendChild(div);
-    }
-    addProductRow();
-
-    function updateBreakdown(i){
-      const today=document.getElementById("prodDate").value;
-      const todayEntries=entries.filter(e=>e.date===today&&e.reel);
-      if(todayEntries[i]){
-        todayEntries[i].productcode=document.getElementById("bp-code-"+i).value;
-        todayEntries[i].pallets=document.getElementById("bp-pal-"+i).value;
-        todayEntries[i].cases=document.getElementById("bp-cas-"+i).value;
-        todayEntries[i].issue=document.getElementById("bp-issue-"+i).value;
-        const photo=document.getElementById("bp-photo-"+i).files[0];
-        if(photo) todayEntries[i].photo=photo.name;
-        save();load();
-      }
-    }
+    function load(){let t=0,v=0;Object.values(stock).forEach(w=>Object.values(w).forEach(d=>{t+=d.qty||0;v+=(parseFloat(d.price)||0)*(d.qty||0);}));document.getElementById("dash-total").textContent=t;document.getElementById("dash-value").textContent="£"+v.toFixed(0);let alfa=0,witt=0,jenk=0;Object.values(stock.Alfa||{}).forEach(d=>alfa+=d.qty||0);Object.values(stock.Wittion||{}).forEach(d=>witt+=d.qty||0);Object.values(stock.Jenkins||{}).forEach(d=>jenk+=d.qty||0);const elA=document.getElementById("dash-alfa");if(elA)elA.textContent=alfa+" reels";const elW=document.getElementById("dash-wittion");if(elW)elW.textContent=witt+" reels";const elJ=document.getElementById("dash-jenkins");if(elJ)elJ.textContent=jenk+" reels";const today=document.getElementById("prodDate").value;document.getElementById("dash-today").textContent=entries.filter(e=>e.date===today).length;const rb=document.querySelector("#reelBreakdown tbody");if(rb){const todayEntries=entries.filter(e=>e.date===today&&e.reel);rb.innerHTML=todayEntries.map((e,i)=>`<tr><td>${e.line}</td><td>${e.reel}</td><td>${e.product||""}</td><td>${e.ply||""}</td><td>${e.tonnage||""}</td><td><input id="bp-code-${i}" value="${e.productcode||""}" placeholder="Code"></td><td><input id="bp-pal-${i}" type="number" value="${e.pallets||""}" placeholder="Pallets"></td><td><input id="bp-cas-${i}" type="number" value="${e.cases||""}" placeholder="Cases"></td><td><input id="bp-issue-${i}" value="${e.issue||""}" placeholder="Issue"></td><td><input type="file" id="bp-photo-${i}" accept="image/*"></td><td><button class="btn" onclick="updateBreakdown(${i})">Save</button></td></tr>`).join("")||"<tr><td colspan=11>None today</td></tr>";}const tb=document.querySelector("#stockTable tbody");if(tb){const f=(document.getElementById("stockFilter")||{}).value||"";let r="";["Alfa","Wittion","Jenkins"].forEach(wh=>Object.entries(stock[wh]||{}).forEach(([c,d])=>{const reels=Array.isArray(d.reels)?d.reels:[];reels.forEach(reel=>{const row=`${c} ${reel.reelId||""} ${reel.type||""} ${wh}`;if(!f||row.toLowerCase().includes(f.toLowerCase()))r+=`<tr><td>${c}</td><td>${reel.reelId||""}</td><td>${reel.gsm||""}</td><td>${reel.ply||""}</td><td>${reel.type||""}</td><td>${reel.weight||""}</td><td>${reel.price||""}</td><td>${wh}</td><td>${reel.consumed?"Consumed":"Available"}</td><td>${reel.po||""}</td><td>${reel.supplier||""}</td></tr>`;});}));tb.innerHTML=r||"<tr><td colspan=11>None</td></tr>";}const dashWh=document.getElementById("dashStockByWh");if(dashWh){const codes=new Set();["Alfa","Wittion","Jenkins"].forEach(wh=>Object.keys(stock[wh]||{}).forEach(c=>codes.add(c)));let html="<table style='font-size:12px;'><thead><tr><th>Code</th><th>GSM</th><th>Ply</th><th>Type</th><th>Alfa</th><th>Wittion</th><th>Jenkins</th></tr></thead><tbody>";codes.forEach(c=>{const a=stock.Alfa?.[c]||{},w=stock.Wittion?.[c]||{},j=stock.Jenkins?.[c]||{};const gsm=a.gsm||w.gsm||j.gsm||"";const ply=a.ply||w.ply||j.ply||"";const type=a.type||w.type||j.type||"";html+=`<tr><td>${c}</td><td>${gsm}</td><td>${ply}</td><td>${type}</td><td>${a.qty||0}</td><td>${w.qty||0}</td><td>${j.qty||0}</td></tr>`;});html+="</tbody></table>";dashWh.innerHTML=html||"<p>No stock</p>";}renderWeek();renderChart();}
+    function renderWeek(){const el=document.getElementById("weekDel");if(!el)return;const days=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];const today=new Date();const start=new Date(today);start.setDate(today.getDate()-today.getDay()+1);let h="";for(let i=0;i<7;i++){const d=new Date(start);d.setDate(start.getDate()+i);const ds=d.toISOString().slice(0,10);const c=dels.filter(x=>x.date===ds&&x.status==="Booked").length;h+=`<div style="background:#1e3a5f;padding:8px;border-radius:8px;"><strong>${days[i]}</strong><br>${c}</div>`;}el.innerHTML=h;}
+    function renderChart(){const c=document.getElementById("lineChart");if(!c||typeof Chart==="undefined")return;const today=document.getElementById("prodDate").value;const se=entries.filter(e=>e.date===today);const data=[1,2,3,4].map(i=>se.filter(e=>e.line==i).length);if(window.lc)window.lc.destroy();window.lc=new Chart(c,{type:"bar",data:{labels:["Line 1","Line 2","Line 3","Line 4"],datasets:[{label:"Today",data,backgroundColor:"#2563eb"}]},options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}});const wc=document.getElementById("weekChart");if(wc){const weekStart=new Date();weekStart.setDate(weekStart.getDate()-weekStart.getDay()+1);const wData=[1,2,3,4].map(i=>entries.filter(e=>e.line==i&&new Date(e.date)>=weekStart).length);if(window.wc)window.wc.destroy();window.wc=new Chart(wc,{type:"bar",data:{labels:["Line 1","Line 2","Line 3","Line 4"],datasets:[{label:"This Week",data:wData,backgroundColor:"#059669"}]},options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}});}}
+    function updateBreakdown(i){const today=document.getElementById("prodDate").value;const todayEntries=entries.filter(e=>e.date===today&&e.reel);if(todayEntries[i]){todayEntries[i].productcode=document.getElementById("bp-code-"+i).value;todayEntries[i].pallets=document.getElementById("bp-pal-"+i).value;todayEntries[i].cases=document.getElementById("bp-cas-"+i).value;todayEntries[i].issue=document.getElementById("bp-issue-"+i).value;const photo=document.getElementById("bp-photo-"+i).files[0];if(photo)todayEntries[i].photo=photo.name;save();load();}}
     let pendingCSV=null;
-    function previewCSV(){
-      const file=document.getElementById("csvFile").files[0];
-      if(!file)return;
-      const reader=new FileReader();
-      reader.onload=function(e){
-        const lines=e.target.result.split("\n").slice(1).filter(l=>l.trim());
-        pendingCSV=lines;
-        let html="<strong>Preview ("+lines.length+" rows)</strong><br><table style='font-size:11px;'><tr><th>Code</th><th>Id</th><th>GSM</th><th>Type</th><th>Weight</th><th>Price</th><th>WH</th></tr>";
-        lines.slice(0,20).forEach(l=>{
-          const p=l.split(",").map(x=>x.trim());
-          html+=`<tr><td>${p[3]||""}</td><td>${p[4]||""}</td><td>${p[5]||""}</td><td>${p[7]||""}</td><td>${p[8]||""}</td><td>${p[9]||""}</td><td>${p[13]||""}</td></tr>`;
-        });
-        html+="</table>"+(lines.length>20?"<br>... and "+(lines.length-20)+" more":"");
-        document.getElementById("csvPreview").innerHTML=html;
-        document.getElementById("csvPreview").style.display="block";
-        document.getElementById("confirmUpload").style.display="inline-block";
-      };
-      reader.readAsText(file);
-    }
-    function confirmCSV(){
-      if(!pendingCSV)return;
-      let added=0;
-      pendingCSV.forEach(line=>{
-        const p=line.split(",").map(x=>x.trim());
-        if(p.length<14)return;
-        const reelCode=p[3],reelId=p[4],weight=p[8],price=p[9];
-        if(!reelCode||!reelId||!weight||!price)return;
-        const wh=(p[13]||"Alfa").trim();
-        let warehouse="Alfa";
-        if(wh.toLowerCase().includes("witt"))warehouse="Wittion";
-        else if(wh.toLowerCase().includes("jenk"))warehouse="Jenkins";
-        else warehouse=wh;
-        if(!stock[warehouse])stock[warehouse]={};
-        if(!stock[warehouse][reelCode])stock[warehouse][reelCode]={reels:[]};
-        if(!Array.isArray(stock[warehouse][reelCode].reels))stock[warehouse][reelCode].reels=[];
-        stock[warehouse][reelCode].reels.push({
-          reelId, gsm:p[5], ply:p[6], type:p[7], price, weight, po:p[0], supplier:p[1], consumed:false
-        });
-        stock[warehouse][reelCode].qty=(stock[warehouse][reelCode].reels||[]).filter(r=>!r.consumed).length;
-        added++;
-      });
-      save();load();
-      document.getElementById("gi-msg").textContent=added+" reels added";
-      document.getElementById("csvPreview").style.display="none";
-      document.getElementById("confirmUpload").style.display="none";
-      pendingCSV=null;
-    }
-    function downloadStock(){
-      let csv="ReelCode,Reel Id,GSM,Ply,Type,Weight,Price,Warehouse,Status,PO,Supplier\n";
-      ["Alfa","Wittion","Jenkins"].forEach(wh=>Object.entries(stock[wh]||{}).forEach(([c,d])=>{
-        const reels=Array.isArray(d.reels)?d.reels:[];
-        reels.forEach(r=>csv+=`${c},${r.reelId||""},${r.gsm||""},${r.ply||""},${r.type||""},${r.weight||""},${r.price||""},${wh},${r.consumed?"Consumed":"Available"},${r.po||""},${r.supplier||""}\n`);
-      }));
-      const blob=new Blob([csv],{type:"text/csv"});
-      const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="ITC_Stock.csv";a.click();
-    }
-    function autoFill(l){
-      const code=document.getElementById("l"+l+"-scan").value.trim();
-      if(!code)return;
-      let found=null;
-      ["Alfa","Wittion","Jenkins"].forEach(wh=>{
-        if(stock[wh]&&stock[wh][code]) found=stock[wh][code];
-      });
-      const info=document.getElementById("l"+l+"-info");
-      if(found){
-        info.innerHTML=`Type: ${found.type||"-"} | Ply: ${found.ply||"-"} | Weight: ${found.weight||"-"}`;
-      } else if(info) info.innerHTML="Not found in stock";
-    }
-    function moveStock(){
-      const code=document.getElementById("mv-code").value.trim();
-      const from=document.getElementById("mv-from").value;
-      const to=document.getElementById("mv-to").value;
-      const qty=parseInt(document.getElementById("mv-qty").value)||1;
-      if(!code||!from||!to||from===to){document.getElementById("mv-msg").textContent="Fill all fields";return;}
-      if(!stock[from]||!stock[from][code]||stock[from][code].qty<qty){document.getElementById("mv-msg").textContent="Not enough stock";return;}
-      stock[from][code].qty-=qty;
-      if(!stock[to])stock[to]={};
-      if(!stock[to][code])stock[to][code]={qty:0,...stock[from][code]};
-      stock[to][code].qty+=qty;
-      save();load();
-      document.getElementById("mv-msg").textContent="Moved";
-    }
+    function previewCSV(){const file=document.getElementById("csvFile").files[0];if(!file)return;const reader=new FileReader();reader.onload=function(e){const lines=e.target.result.split("\n").slice(1).filter(l=>l.trim());pendingCSV=lines;let html="<strong>Preview ("+lines.length+" rows)</strong><br><table style='font-size:11px;'><tr><th>Code</th><th>Id</th><th>GSM</th><th>Type</th><th>Weight</th><th>Price</th><th>WH</th></tr>";lines.slice(0,20).forEach(l=>{const p=l.split(",").map(x=>x.trim());html+=`<tr><td>${p[3]||""}</td><td>${p[4]||""}</td><td>${p[5]||""}</td><td>${p[7]||""}</td><td>${p[8]||""}</td><td>${p[9]||""}</td><td>${p[13]||""}</td></tr>`;});html+="</table>"+(lines.length>20?"<br>... and "+(lines.length-20)+" more":"");document.getElementById("csvPreview").innerHTML=html;document.getElementById("csvPreview").style.display="block";document.getElementById("confirmUpload").style.display="inline-block";};reader.readAsText(file);}
+    function confirmCSV(){if(!pendingCSV)return;let added=0;pendingCSV.forEach(line=>{const p=line.split(",").map(x=>x.trim());if(p.length<14)return;const reelCode=p[3],reelId=p[4],weight=p[8],price=p[9];if(!reelCode||!reelId||!weight||!price)return;const wh=(p[13]||"Alfa").trim();let warehouse="Alfa";if(wh.toLowerCase().includes("witt"))warehouse="Wittion";else if(wh.toLowerCase().includes("jenk"))warehouse="Jenkins";else warehouse=wh;if(!stock[warehouse])stock[warehouse]={};if(!stock[warehouse][reelCode])stock[warehouse][reelCode]={reels:[]};if(!Array.isArray(stock[warehouse][reelCode].reels))stock[warehouse][reelCode].reels=[];stock[warehouse][reelCode].reels.push({reelId,gsm:p[5],ply:p[6],type:p[7],price,weight,po:p[0],supplier:p[1],consumed:false});stock[warehouse][reelCode].qty=(stock[warehouse][reelCode].reels||[]).filter(r=>!r.consumed).length;added++;});save();load();document.getElementById("gi-msg").textContent=added+" reels added";document.getElementById("csvPreview").style.display="none";document.getElementById("confirmUpload").style.display="none";pendingCSV=null;}
+    function downloadStock(){let csv="ReelCode,Reel Id,GSM,Ply,Type,Weight,Price,Warehouse,Status,PO,Supplier\n";["Alfa","Wittion","Jenkins"].forEach(wh=>Object.entries(stock[wh]||{}).forEach(([c,d])=>{const reels=Array.isArray(d.reels)?d.reels:[];reels.forEach(r=>csv+=`${c},${r.reelId||""},${r.gsm||""},${r.ply||""},${r.type||""},${r.weight||""},${r.price||""},${wh},${r.consumed?"Consumed":"Available"},${r.po||""},${r.supplier||""}\n`);}));const blob=new Blob([csv],{type:"text/csv"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="ITC_Stock.csv";a.click();}
+    function autoFill(l){const code=document.getElementById("l"+l+"-scan").value.trim();if(!code)return;let found=null;["Alfa","Wittion","Jenkins"].forEach(wh=>{if(stock[wh]&&stock[wh][code]){const d=stock[wh][code];if(Array.isArray(d.reels)&&d.reels.length)found=d.reels[0];else found=d;}});const info=document.getElementById("l"+l+"-info");if(found){info.innerHTML=`Type: ${found.type||"-"} | Ply: ${found.ply||"-"} | Weight: ${found.weight||"-"}`;}else if(info)info.innerHTML="Not found in stock";}
+    function moveStock(){const code=document.getElementById("mv-code").value.trim();const from=document.getElementById("mv-from").value;const to=document.getElementById("mv-to").value;const qty=parseInt(document.getElementById("mv-qty").value)||1;if(!code||!from||!to||from===to){document.getElementById("mv-msg").textContent="Fill all fields";return;}if(!stock[from]||!stock[from][code]||stock[from][code].qty<qty){document.getElementById("mv-msg").textContent="Not enough stock";return;}stock[from][code].qty-=qty;if(!stock[to])stock[to]={};if(!stock[to][code])stock[to][code]={qty:0,...stock[from][code]};stock[to][code].qty+=qty;save();load();document.getElementById("mv-msg").textContent="Moved";}
     function addGoodsIn(){const code=document.getElementById("gi-code").value.trim(),wh=document.getElementById("gi-wh").value;if(!code||!wh)return;const q=parseInt(document.getElementById("gi-qty").value)||1;if(!stock[wh])stock[wh]={};if(!stock[wh][code])stock[wh][code]={qty:0};stock[wh][code].qty+=q;stock[wh][code].gsm=document.getElementById("gi-gsm").value;stock[wh][code].ply=document.getElementById("gi-ply").value;stock[wh][code].type=document.getElementById("gi-type").value;stock[wh][code].price=document.getElementById("gi-price").value;save();load();document.getElementById("gi-msg").textContent="Added";}
-    function downloadTemplate(){
-      const headers = "PO,SUPPLIER,Container,ReelCode,Reel Id,Grammage,Ply,Type,Weight,Price Per ton,Received date,Consumed date,Notes,Warehouse";
-      const example = "PO123,SupplierA,CONT001,ABC123,RID001,16.5,2,Toilet,850,450,2026-01-01,,Note here,Alfa";
-      const csv = headers + "\n" + example + "\n";
-      const blob = new Blob([csv], {type:"text/csv"});
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "ITC_Reel_Template.csv";
-      a.click();
-    }
-
+    function downloadTemplate(){const headers="PO,SUPPLIER,Container,ReelCode,Reel Id,Grammage,Ply,Type,Weight,Price Per ton,Received date,Consumed date,Notes,Warehouse";const example="PO123,SupplierA,CONT001,ABC123,RID001,16.5,2,Toilet,850,450,2026-01-01,,Note here,Alfa";const csv=headers+"\n"+example+"\n";const blob=new Blob([csv],{type:"text/csv"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="ITC_Reel_Template.csv";a.click();}
     function changeWeek(d){week+=d;renderCal();}
     function renderCal(){const g=document.getElementById("calGrid");if(!g)return;const today=new Date();const start=new Date(today);start.setDate(today.getDate()-today.getDay()+1+week*7);const days=["Mon","Tue","Wed","Thu","Fri"],times=["07:00","08:00","09:00","10:00"];let h="<div></div>"+days.map((d,i)=>{const dt=new Date(start);dt.setDate(start.getDate()+i);return `<div style="text-align:center;background:#1e3a5f;padding:4px;font-size:12px;">${d}<br>${dt.getDate()}</div>`;}).join("");times.forEach(t=>{h+=`<div style="padding:4px;text-align:right;color:#94a3b8;font-size:11px;">${t}</div>`;for(let i=0;i<5;i++){const dt=new Date(start);dt.setDate(start.getDate()+i);const ds=dt.toISOString().slice(0,10);const bs=dels.filter(x=>x.date===ds&&x.time===t);h+=`<div style="min-height:36px;background:#162a45;padding:2px;">${bs.map(b=>`<div style="background:${b.status==="Received"?"#059669":"#1d4ed8"};font-size:10px;padding:2px;border-radius:3px;">${b.po||b.code||"Delivery"}<br>${b.qty} reels</div>`).join("")}</div>`;}});g.innerHTML=h;document.getElementById("weekLabel").textContent=start.getDate()+"–"+(new Date(start.getTime()+4*86400000)).getDate();const tb=document.querySelector("#calTable tbody");if(tb)tb.innerHTML=dels.slice().reverse().map(d=>`<tr style="background:${d.status==="Received"?"#0d3320":""}"><td>${d.date}</td><td>${d.time||""}</td><td>${d.po||""}</td><td>${d.supplier||""}</td><td>${d.code||""}</td><td>${d.gsm||""}</td><td>${d.qty}</td><td>${d.warehouse}</td><td style="color:${d.status==="Received"?"#34d399":"#fbbf24"}">${d.status}</td><td>${d.status==="Booked"?`<button class="btn" onclick="markRec(${d.id})">Mark Received</button>`:"Done"}</td></tr>`).join("");}
     function bookDelivery(){const date=document.getElementById("cal-date").value,wh=document.getElementById("cal-wh").value;if(!date||!wh)return;dels.push({id:Date.now(),date,time:document.getElementById("cal-time").value,po:document.getElementById("cal-po").value,supplier:document.getElementById("cal-supplier").value,code:document.getElementById("cal-code").value,gsm:document.getElementById("cal-gsm").value,qty:parseInt(document.getElementById("cal-qty").value)||1,warehouse:wh,status:"Booked"});save();renderCal();load();}
     function markRec(id){const d=dels.find(x=>x.id===id);if(d&&d.status==="Booked"){d.status="Received";if(!stock[d.warehouse])stock[d.warehouse]={};if(!stock[d.warehouse][d.code])stock[d.warehouse][d.code]={qty:0};stock[d.warehouse][d.code].qty+=d.qty;save();renderCal();load();}}
-
     function showLine(n){document.querySelectorAll(".line-panel").forEach(p=>p.style.display="none");document.getElementById("line-"+n).style.display="block";document.querySelectorAll(".line-tab").forEach((t,i)=>t.classList.toggle("active",i+1===n));}
-    function recordLine(l){
-      const code=document.getElementById("l"+l+"-scan").value.trim();
-      if(!code)return;
-      let found=null;
-      ["Alfa","Wittion","Jenkins"].forEach(wh=>{
-        if(stock[wh]&&stock[wh][code]&&stock[wh][code].qty>0){
-          stock[wh][code].qty -= 1;
-          found=stock[wh][code];
-        }
-      });
-      entries.push({date:document.getElementById("prodDate").value,shift,line:l,operator:document.getElementById("opName").value||"Unknown",reel:code,product:found?.type||"",ply:found?.ply||"",tonnage:found?.weight||"",productcode:"",pallets:"",cases:"",issue:""});
-      document.getElementById("l"+l+"-scan").value="";
-      document.getElementById("l"+l+"-info").innerHTML="";
-      save();load();
-    }
+    function recordLine(l){const code=document.getElementById("l"+l+"-scan").value.trim();if(!code)return;let found=null;["Alfa","Wittion","Jenkins"].forEach(wh=>{if(stock[wh]&&stock[wh][code]&&stock[wh][code].qty>0){stock[wh][code].qty-=1;found=stock[wh][code];}});entries.push({date:document.getElementById("prodDate").value,shift,line:l,operator:document.getElementById("opName").value||"Unknown",reel:code,product:found?.type||"",ply:found?.ply||"",tonnage:found?.weight||"",productcode:"",pallets:"",cases:"",issue:""});document.getElementById("l"+l+"-scan").value="";document.getElementById("l"+l+"-info").innerHTML="";save();load();}
     function toggleShift(){shift=shift==="Day"?"Night":"Day";document.getElementById("shiftBadge").textContent=shift+" Shift";}
-    function saveClean(){
-      const photo=document.getElementById("c-photo").files[0];
-      entries.push({date:document.getElementById("prodDate").value,shift,type:"cleaning",time:document.getElementById("clean-time").value,checkedBy:document.getElementById("clean-by").value,issue:["m","f","a","w"].filter(id=>document.getElementById("c-"+id).checked).join(",")+" "+document.getElementById("c-notes").value,photo:photo?photo.name:""});
-      save();document.getElementById("c-msg").textContent="Saved";
-    }
+    function saveClean(){const photo=document.getElementById("c-photo").files[0];entries.push({date:document.getElementById("prodDate").value,shift,type:"cleaning",time:document.getElementById("clean-time").value,checkedBy:document.getElementById("clean-by").value,issue:["m","f","a","w"].filter(id=>document.getElementById("c-"+id).checked).join(",")+" "+document.getElementById("c-notes").value,photo:photo?photo.name:""});save();document.getElementById("c-msg").textContent="Saved";}
     function saveSafety(){entries.push({date:document.getElementById("prodDate").value,shift,type:"safety",time:document.getElementById("safety-time").value,checkedBy:document.getElementById("safety-by").value,issue:["p","g","e","h"].filter(id=>document.getElementById("s-"+id).checked).join(",")+" "+document.getElementById("s-notes").value});save();document.getElementById("s-msg").textContent="Saved";}
-    function saveSheet(){
-      const products=[];
-      for(let i=1;i<=productCount;i++){
-        const code=document.getElementById("prod-code-"+i)?.value;
-        if(code)products.push({code,pallets:document.getElementById("prod-pal-"+i).value,cases:document.getElementById("prod-cas-"+i).value});
-      }
-      entries.push({date:document.getElementById("prodDate").value,shift,type:"sheet",supervisor:document.getElementById("pcs-sup").value,operator:document.getElementById("pcs-op").value,products,comments:document.getElementById("pcs-com").value});
-      save();document.getElementById("pcs-msg").textContent="Saved";
-    }
-
+    function saveSheet(){entries.push({date:document.getElementById("prodDate").value,shift,type:"sheet",supervisor:document.getElementById("pcs-sup").value,operator:document.getElementById("pcs-op").value,comments:document.getElementById("pcs-com").value});save();document.getElementById("pcs-msg").textContent="Saved";}
     function repTab(t){["shift","del","prod","chk"].forEach(x=>document.getElementById("rep-"+x).style.display=x===t?"block":"none");document.getElementById("repArea").innerHTML="";}
     function genShift(){const today=document.getElementById("prodDate").value;const se=entries.filter(e=>e.date===today&&e.shift===shift&&!e.type);document.getElementById("repArea").innerHTML="<h4>Shift Report</h4><table><tr><th>Line</th><th>Operator</th><th>Reel</th><th>Tonnage</th><th>Pallets</th><th>Cases</th></tr>"+se.map(e=>`<tr><td>${e.line||""}</td><td>${e.operator||""}</td><td>${e.reel||""}</td><td>${e.tonnage||""}</td><td>${e.pallets||""}</td><td>${e.cases||""}</td></tr>`).join("")+"</table>";}
     function genDel(){document.getElementById("repArea").innerHTML="<h4>Deliveries</h4><table><tr><th>Date</th><th>PO</th><th>Supplier</th><th>Code</th><th>GSM</th><th>Qty</th><th>Status</th></tr>"+dels.map(d=>`<tr><td>${d.date}</td><td>${d.po||""}</td><td>${d.supplier||""}</td><td>${d.code||""}</td><td>${d.gsm||""}</td><td>${d.qty}</td><td>${d.status}</td></tr>`).join("")+"</table>";}
     function genProd(){const today=document.getElementById("prodDate").value;const se=entries.filter(e=>e.date===today&&!e.type);let h="<h4>Production by Line</h4><table><tr><th>Line</th><th>Entries</th><th>Tonnage</th><th>Pallets</th></tr>";for(let i=1;i<=4;i++){const le=se.filter(e=>e.line==i);const ton=le.reduce((s,e)=>s+(parseFloat(e.tonnage)||0),0);const pal=le.reduce((s,e)=>s+(parseInt(e.pallets)||0),0);h+=`<tr><td>Line ${i}</td><td>${le.length}</td><td>${ton.toFixed(2)}</td><td>${pal}</td></tr>`;}document.getElementById("repArea").innerHTML=h+"</table>";}
     function genChk(){const today=document.getElementById("prodDate").value;const se=entries.filter(e=>e.date===today&&e.type);document.getElementById("repArea").innerHTML="<h4>Checks & Safety</h4><table><tr><th>Type</th><th>Time</th><th>Checked By</th><th>Details</th></tr>"+se.map(e=>`<tr><td>${e.type}</td><td>${e.time||""}</td><td>${e.checkedBy||""}</td><td>${e.issue||e.comments||""}</td></tr>`).join("")+"</table>";}
-
     load();renderCal();
   </script>
 </body>
