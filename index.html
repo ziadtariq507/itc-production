@@ -72,7 +72,7 @@
             <div class="stock-card"><h4>Wittion Mill</h4><div id="dash-wittion">0 reels</div></div>
             <div class="stock-card"><h4>Jenkins</h4><div id="dash-jenkins">0 reels</div></div>
           </div>
-          <table id="dashStockTable" style="margin-top:12px;"><thead><tr><th>Code</th><th>GSM</th><th>Ply</th><th>Type</th><th>Warehouse</th><th>Available Reels</th></tr></thead><tbody></tbody></table>
+          <table id="dashStockTable" style="margin-top:12px; font-size:12px;"><thead><tr><th>Warehouse</th><th>Code</th><th>GSM</th><th>Ply</th><th>Type</th><th>Available</th></tr></thead><tbody></tbody></table>
         </div>
         <div class="section">
           <h3>This Week Incoming Deliveries</h3>
@@ -135,7 +135,20 @@
       </div>
 
       <div id="section-stock" class="section-hidden">
-        <div class="section"><h3>All Stock</h3><table id="stockTable"><thead><tr><th>Code</th><th>GSM</th><th>Ply</th><th>Type</th><th>Warehouse</th><th>Qty</th><th>Price</th></tr></thead><tbody></tbody></table></div>
+        <div class="section">
+          <h3>All Stock</h3>
+          <input id="stockFilter" placeholder="Filter by Code, Type, Warehouse..." oninput="load()" style="margin-bottom:10px; width:100%;">
+          <table id="stockTable"><thead><tr><th>ReelCode</th><th>Reel Id</th><th>GSM</th><th>Ply</th><th>Type</th><th>Weight</th><th>Price</th><th>Warehouse</th><th>Qty</th><th>PO</th><th>Supplier</th></tr></thead><tbody></tbody></table>
+          <h4 style="margin-top:16px;">Move Stock Between Warehouses</h4>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:8px;">
+            <input id="mv-code" placeholder="Reel Code">
+            <select id="mv-from"><option value="">From</option><option>Alfa</option><option>Wittion</option><option>Jenkins</option></select>
+            <select id="mv-to"><option value="">To</option><option>Alfa</option><option>Wittion</option><option>Jenkins</option></select>
+            <input id="mv-qty" type="number" value="1" placeholder="Qty">
+          </div>
+          <button class="btn" onclick="moveStock()" style="margin-top:8px;">Move Stock</button>
+          <p id="mv-msg"></p>
+        </div>
       </div>
 
       <div id="section-users" class="section-hidden">
@@ -159,7 +172,7 @@
       <div id="section-production" class="section-hidden">
         <div class="section">
           <h3>All Warehouse Stock</h3>
-          <table id="prodStockTable"><thead><tr><th>Code</th><th>GSM</th><th>Ply</th><th>Type</th><th>Warehouse</th><th>Available Reels</th></tr></thead><tbody></tbody></table>
+          <table id="prodStockTable" style="font-size:12px;"><thead><tr><th>Warehouse</th><th>Code</th><th>GSM</th><th>Ply</th><th>Type</th><th>Available</th></tr></thead><tbody></tbody></table>
         </div>
         <div class="section">
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
@@ -178,11 +191,11 @@
         </div>
 
         <div id="line-1" class="line-panel">
-          <div class="section"><h3>Line 1 – Reel Entry</h3>
-            <input id="l1-scan" placeholder="Scan / Enter Reel Code" style="width:100%; margin-bottom:8px;">
-            <input id="l1-product" placeholder="Product Type">
+          <div class="section"><h3>Line 1 – Reel Entry & Product Made</h3>
+            <input id="l1-scan" placeholder="Scan / Enter Reel Code" style="width:100%; margin-bottom:8px;" onchange="autoFill(1)">
+            <input id="l1-product" placeholder="Product Type" readonly>
             <input id="l1-code" placeholder="Product Code">
-            <input id="l1-ton" type="number" placeholder="Tonnage used" step="0.01">
+            <input id="l1-ton" type="number" placeholder="Tonnage used" step="0.01" readonly>
             <input id="l1-pal" type="number" placeholder="Pallets made">
             <input id="l1-cas" type="number" placeholder="Cases made">
             <input id="l1-issue" placeholder="Issue / Downtime">
@@ -191,7 +204,7 @@
         </div>
         <div id="line-2" class="line-panel" style="display:none;">
           <div class="section"><h3>Line 2 – Reel Entry</h3>
-            <input id="l2-scan" placeholder="Scan / Enter Reel Code" style="width:100%; margin-bottom:8px;">
+            <input id="l2-scan" placeholder="Scan / Enter Reel Code" style="width:100%; margin-bottom:8px;" onchange="autoFill(2)">
             <input id="l2-product" placeholder="Product Type">
             <input id="l2-code" placeholder="Product Code">
             <input id="l2-ton" type="number" placeholder="Tonnage used" step="0.01">
@@ -203,7 +216,7 @@
         </div>
         <div id="line-3" class="line-panel" style="display:none;">
           <div class="section"><h3>Line 3 – Reel Entry</h3>
-            <input id="l3-scan" placeholder="Scan / Enter Reel Code" style="width:100%; margin-bottom:8px;">
+            <input id="l3-scan" placeholder="Scan / Enter Reel Code" style="width:100%; margin-bottom:8px;" onchange="autoFill(3)">
             <input id="l3-product" placeholder="Product Type">
             <input id="l3-code" placeholder="Product Code">
             <input id="l3-ton" type="number" placeholder="Tonnage used" step="0.01">
@@ -215,7 +228,7 @@
         </div>
         <div id="line-4" class="line-panel" style="display:none;">
           <div class="section"><h3>Line 4 – Reel Entry</h3>
-            <input id="l4-scan" placeholder="Scan / Enter Reel Code" style="width:100%; margin-bottom:8px;">
+            <input id="l4-scan" placeholder="Scan / Enter Reel Code" style="width:100%; margin-bottom:8px;" onchange="autoFill(4)">
             <input id="l4-product" placeholder="Product Type">
             <input id="l4-code" placeholder="Product Code">
             <input id="l4-ton" type="number" placeholder="Tonnage used" step="0.01">
@@ -226,11 +239,8 @@
           </div>
         </div>
 
-        <div class="section"><h3>Product Made</h3>
-          <select id="pm-line"><option>1</option><option>2</option><option>3</option><option>4</option></select>
-          <select id="pm-prod"><option>Toilet Rolls</option><option>Kitchen Towels</option><option>Facial Tissues</option><option>Napkins</option><option>Industrial</option></select>
-          <input id="pm-code" placeholder="Product Code"><input id="pm-qty" type="number" placeholder="Quantity">
-          <button class="btn btn-success" onclick="saveProduct()">Record</button><p id="pm-msg"></p>
+        <div class="section"><h3>Today’s Reel → Product Breakdown</h3>
+          <table id="reelBreakdown"><thead><tr><th>Line</th><th>Reel Code</th><th>Type</th><th>Tonnage</th><th>Product Code</th><th>Pallets</th><th>Cases</th></tr></thead><tbody></tbody></table>
         </div>
         <div class="section"><h3>Cleaning Check</h3>
           <input id="clean-time" type="time">
@@ -307,7 +317,6 @@
       talal:"talal2026",
       yas:"yas2026"
     };
-    // Clear previous data
     localStorage.removeItem("e");
     localStorage.removeItem("s");
     localStorage.removeItem("d");
@@ -321,7 +330,6 @@
         document.getElementById("loginScreen").style.display="none";
         document.getElementById("mainApp").style.display="block";
         localStorage.setItem("u",u);
-        // Role-based access
         if(u==="goodsin"){
           document.querySelectorAll(".sidebar a").forEach(a=>{
             const t = a.textContent;
@@ -334,7 +342,6 @@
           });
           showSection("production");
         } else {
-          // ziad, talal, yas = full access
           showSection("dashboard");
         }
         load();renderCal();
@@ -355,13 +362,25 @@
       const elW=document.getElementById("dash-wittion");if(elW)elW.textContent=witt+" reels";
       const elJ=document.getElementById("dash-jenkins");if(elJ)elJ.textContent=jenk+" reels";
       const today=document.getElementById("prodDate").value;document.getElementById("dash-today").textContent=entries.filter(e=>e.date===today).length;
-      const tb=document.querySelector("#stockTable tbody");if(tb){let r="";["Alfa","Wittion","Jenkins"].forEach(wh=>Object.entries(stock[wh]||{}).forEach(([c,d])=>r+=`<tr><td>${c}</td><td>${d.gsm||""}</td><td>${d.ply||""}</td><td>${d.type||""}</td><td>${wh}</td><td>${d.qty}</td><td>${d.price||""}</td></tr>`));tb.innerHTML=r||"<tr><td colspan=7>None</td></tr>";}
-      // Dashboard and Production stock tables
+      const rb=document.querySelector("#reelBreakdown tbody");
+      if(rb){
+        const todayEntries=entries.filter(e=>e.date===today&&e.reel);
+        rb.innerHTML=todayEntries.map(e=>`<tr><td>${e.line}</td><td>${e.reel}</td><td>${e.product||""}</td><td>${e.tonnage||""}</td><td>${e.productcode||""}</td><td>${e.pallets||""}</td><td>${e.cases||""}</td></tr>`).join("")||"<tr><td colspan=7>None today</td></tr>";
+      }
+      const tb=document.querySelector("#stockTable tbody");if(tb){
+        const f=(document.getElementById("stockFilter")||{}).value||"";
+        let r="";
+        ["Alfa","Wittion","Jenkins"].forEach(wh=>Object.entries(stock[wh]||{}).forEach(([c,d])=>{
+          const row=`${c} ${d.reelId||""} ${d.type||""} ${wh} ${d.po||""} ${d.supplier||""}`;
+          if(!f||row.toLowerCase().includes(f.toLowerCase())) r+=`<tr><td>${c}</td><td>${d.reelId||""}</td><td>${d.gsm||""}</td><td>${d.ply||""}</td><td>${d.type||""}</td><td>${d.weight||""}</td><td>${d.price||""}</td><td>${wh}</td><td>${d.qty}</td><td>${d.po||""}</td><td>${d.supplier||""}</td></tr>`;
+        }));
+        tb.innerHTML=r||"<tr><td colspan=11>None</td></tr>";
+      }
       const dashTb=document.querySelector("#dashStockTable tbody");
       const prodTb=document.querySelector("#prodStockTable tbody");
       if(dashTb||prodTb){
         let r="";
-        ["Alfa","Wittion","Jenkins"].forEach(wh=>Object.entries(stock[wh]||{}).forEach(([c,d])=>r+=`<tr><td>${c}</td><td>${d.gsm||""}</td><td>${d.ply||""}</td><td>${d.type||""}</td><td>${wh}</td><td>${d.qty}</td></tr>`));
+        ["Alfa","Wittion","Jenkins"].forEach(wh=>Object.entries(stock[wh]||{}).forEach(([c,d])=>r+=`<tr><td>${wh}</td><td>${c}</td><td>${d.gsm||""}</td><td>${d.ply||""}</td><td>${d.type||""}</td><td>${d.qty}</td></tr>`));
         if(dashTb)dashTb.innerHTML=r||"<tr><td colspan=6>None</td></tr>";
         if(prodTb)prodTb.innerHTML=r||"<tr><td colspan=6>None</td></tr>";
       }
@@ -398,6 +417,33 @@
     }
     addProductRow();
 
+    function autoFill(l){
+      const code=document.getElementById("l"+l+"-scan").value.trim();
+      if(!code)return;
+      let found=null;
+      ["Alfa","Wittion","Jenkins"].forEach(wh=>{
+        if(stock[wh]&&stock[wh][code]) found=stock[wh][code];
+      });
+      if(found){
+        document.getElementById("l"+l+"-product").value=found.type||"";
+        document.getElementById("l"+l+"-code").value=code;
+        document.getElementById("l"+l+"-ton").value=found.weight||"";
+      }
+    }
+    function moveStock(){
+      const code=document.getElementById("mv-code").value.trim();
+      const from=document.getElementById("mv-from").value;
+      const to=document.getElementById("mv-to").value;
+      const qty=parseInt(document.getElementById("mv-qty").value)||1;
+      if(!code||!from||!to||from===to){document.getElementById("mv-msg").textContent="Fill all fields";return;}
+      if(!stock[from]||!stock[from][code]||stock[from][code].qty<qty){document.getElementById("mv-msg").textContent="Not enough stock";return;}
+      stock[from][code].qty-=qty;
+      if(!stock[to])stock[to]={};
+      if(!stock[to][code])stock[to][code]={qty:0,...stock[from][code]};
+      stock[to][code].qty+=qty;
+      save();load();
+      document.getElementById("mv-msg").textContent="Moved";
+    }
     function addGoodsIn(){const code=document.getElementById("gi-code").value.trim(),wh=document.getElementById("gi-wh").value;if(!code||!wh)return;const q=parseInt(document.getElementById("gi-qty").value)||1;if(!stock[wh])stock[wh]={};if(!stock[wh][code])stock[wh][code]={qty:0};stock[wh][code].qty+=q;stock[wh][code].gsm=document.getElementById("gi-gsm").value;stock[wh][code].ply=document.getElementById("gi-ply").value;stock[wh][code].type=document.getElementById("gi-type").value;stock[wh][code].price=document.getElementById("gi-price").value;save();load();document.getElementById("gi-msg").textContent="Added";}
     function downloadTemplate(){
       const headers = "PO,SUPPLIER,Container,ReelCode,Reel Id,Grammage,Ply,Type,Weight,Price Per ton,Received date,Consumed date,Notes,Warehouse";
@@ -422,23 +468,27 @@
           if(!line.trim())return;
           const p = line.split(",").map(x=>x.trim());
           if(p.length<14)return;
-          const code = p[3]||p[4];
+          const reelCode = p[3];
+          const reelId = p[4];
+          const weight = p[8];
+          const price = p[9];
+          if(!reelCode || !reelId || !weight || !price) return;
           const wh = (p[13]||"Alfa").trim();
           let warehouse = "Alfa";
           if(wh.toLowerCase().includes("witt"))warehouse="Wittion";
           else if(wh.toLowerCase().includes("jenk"))warehouse="Jenkins";
           else warehouse = wh;
-          if(!code)return;
           if(!stock[warehouse])stock[warehouse]={};
-          if(!stock[warehouse][code])stock[warehouse][code]={qty:0};
-          stock[warehouse][code].qty += 1;
-          stock[warehouse][code].gsm = p[5];
-          stock[warehouse][code].ply = p[6];
-          stock[warehouse][code].type = p[7];
-          stock[warehouse][code].price = p[9];
-          stock[warehouse][code].weight = p[8];
-          stock[warehouse][code].po = p[0];
-          stock[warehouse][code].supplier = p[1];
+          if(!stock[warehouse][reelCode])stock[warehouse][reelCode]={qty:0};
+          stock[warehouse][reelCode].qty += 1;
+          stock[warehouse][reelCode].reelId = reelId;
+          stock[warehouse][reelCode].gsm = p[5];
+          stock[warehouse][reelCode].ply = p[6];
+          stock[warehouse][reelCode].type = p[7];
+          stock[warehouse][reelCode].price = price;
+          stock[warehouse][reelCode].weight = weight;
+          stock[warehouse][reelCode].po = p[0];
+          stock[warehouse][reelCode].supplier = p[1];
           added++;
         });
         save();load();
@@ -457,7 +507,6 @@
     function recordLine(l){
       const code=document.getElementById("l"+l+"-scan").value.trim();
       if(!code)return;
-      // Reduce stock by 1 for this reel code
       let reduced = false;
       ["Alfa","Wittion","Jenkins"].forEach(wh=>{
         if(stock[wh]&&stock[wh][code]&&stock[wh][code].qty>0){
@@ -470,7 +519,6 @@
       save();load();
     }
     function toggleShift(){shift=shift==="Day"?"Night":"Day";document.getElementById("shiftBadge").textContent=shift+" Shift";}
-    function saveProduct(){entries.push({date:document.getElementById("prodDate").value,shift,line:document.getElementById("pm-line").value,product:document.getElementById("pm-prod").value,productcode:document.getElementById("pm-code").value,pallets:document.getElementById("pm-qty").value,type:"product"});save();document.getElementById("pm-msg").textContent="Saved";}
     function saveClean(){entries.push({date:document.getElementById("prodDate").value,shift,type:"cleaning",time:document.getElementById("clean-time").value,checkedBy:document.getElementById("clean-by").value,issue:["m","f","a","w"].filter(id=>document.getElementById("c-"+id).checked).join(",")+" "+document.getElementById("c-notes").value});save();document.getElementById("c-msg").textContent="Saved";}
     function saveSafety(){entries.push({date:document.getElementById("prodDate").value,shift,type:"safety",time:document.getElementById("safety-time").value,checkedBy:document.getElementById("safety-by").value,issue:["p","g","e","h"].filter(id=>document.getElementById("s-"+id).checked).join(",")+" "+document.getElementById("s-notes").value});save();document.getElementById("s-msg").textContent="Saved";}
     function saveSheet(){
