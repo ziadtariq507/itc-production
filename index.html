@@ -356,8 +356,11 @@
         const f=(document.getElementById("stockFilter")||{}).value||"";
         let r="";
         ["Alfa","Wittion","Jenkins"].forEach(wh=>Object.entries(stock[wh]||{}).forEach(([c,d])=>{
-          const row=`${c} ${d.reelId||""} ${d.type||""} ${wh} ${d.po||""} ${d.supplier||""}`;
-          if(!f||row.toLowerCase().includes(f.toLowerCase())) r+=`<tr><td>${c}</td><td>${d.reelId||""}</td><td>${d.gsm||""}</td><td>${d.ply||""}</td><td>${d.type||""}</td><td>${d.weight||""}</td><td>${d.price||""}</td><td>${wh}</td><td>${d.consumed?"Consumed":"Available"}</td><td>${d.po||""}</td><td>${d.supplier||""}</td></tr>`;
+          const reels=Array.isArray(d.reels)?d.reels:[];
+          reels.forEach(reel=>{
+            const row=`${c} ${reel.reelId||""} ${reel.type||""} ${wh}`;
+            if(!f||row.toLowerCase().includes(f.toLowerCase())) r+=`<tr><td>${c}</td><td>${reel.reelId||""}</td><td>${reel.gsm||""}</td><td>${reel.ply||""}</td><td>${reel.type||""}</td><td>${reel.weight||""}</td><td>${reel.price||""}</td><td>${wh}</td><td>${reel.consumed?"Consumed":"Available"}</td><td>${reel.po||""}</td><td>${reel.supplier||""}</td></tr>`;
+          });
         }));
         tb.innerHTML=r||"<tr><td colspan=11>None</td></tr>";
       }
@@ -456,16 +459,12 @@
         else if(wh.toLowerCase().includes("jenk"))warehouse="Jenkins";
         else warehouse=wh;
         if(!stock[warehouse])stock[warehouse]={};
-        if(!stock[warehouse][reelCode])stock[warehouse][reelCode]={qty:0};
-        stock[warehouse][reelCode].qty+=1;
-        stock[warehouse][reelCode].reelId=reelId;
-        stock[warehouse][reelCode].gsm=p[5];
-        stock[warehouse][reelCode].ply=p[6];
-        stock[warehouse][reelCode].type=p[7];
-        stock[warehouse][reelCode].price=price;
-        stock[warehouse][reelCode].weight=weight;
-        stock[warehouse][reelCode].po=p[0];
-        stock[warehouse][reelCode].supplier=p[1];
+        if(!stock[warehouse][reelCode])stock[warehouse][reelCode]={reels:[]};
+        if(!Array.isArray(stock[warehouse][reelCode].reels))stock[warehouse][reelCode].reels=[];
+        stock[warehouse][reelCode].reels.push({
+          reelId, gsm:p[5], ply:p[6], type:p[7], price, weight, po:p[0], supplier:p[1], consumed:false
+        });
+        stock[warehouse][reelCode].qty=(stock[warehouse][reelCode].reels||[]).filter(r=>!r.consumed).length;
         added++;
       });
       save();load();
@@ -477,7 +476,8 @@
     function downloadStock(){
       let csv="ReelCode,Reel Id,GSM,Ply,Type,Weight,Price,Warehouse,Status,PO,Supplier\n";
       ["Alfa","Wittion","Jenkins"].forEach(wh=>Object.entries(stock[wh]||{}).forEach(([c,d])=>{
-        csv+=`${c},${d.reelId||""},${d.gsm||""},${d.ply||""},${d.type||""},${d.weight||""},${d.price||""},${wh},${d.consumed?"Consumed":"Available"},${d.po||""},${d.supplier||""}\n`;
+        const reels=Array.isArray(d.reels)?d.reels:[];
+        reels.forEach(r=>csv+=`${c},${r.reelId||""},${r.gsm||""},${r.ply||""},${r.type||""},${r.weight||""},${r.price||""},${wh},${r.consumed?"Consumed":"Available"},${r.po||""},${r.supplier||""}\n`);
       }));
       const blob=new Blob([csv],{type:"text/csv"});
       const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="ITC_Stock.csv";a.click();
