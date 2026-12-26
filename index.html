@@ -53,7 +53,7 @@
       <a href="#" onclick="showSection('stock')">Stock</a>
       <a href="#" onclick="showSection('production')">Production</a>
       <a href="#" onclick="showSection('reports')">Reports</a>
-      <a href="#" onclick="showSection('users')">Users</a>
+      <a href="#" onclick="showSection('users')" id="usersLink" style="display:none;">Users</a>
       <a href="#" onclick="logout()">Logout</a>
     </div>
     <div class="main-content">
@@ -148,12 +148,16 @@
     stock=JSON.parse(localStorage.getItem("s")||'{"Alfa":{},"Wittion":{},"Jenkins":{}}');
     dels=JSON.parse(localStorage.getItem("d")||"[]");
     let week=0;
+    let idleTimer;
     document.getElementById("prodDate").valueAsDate=new Date();
+    function resetIdle(){clearTimeout(idleTimer);idleTimer=setTimeout(()=>{if(confirm("Inactive. Log out?"))logout();},30*60*1000);}
+    document.addEventListener("click",resetIdle);
+    document.addEventListener("keypress",resetIdle);
     function showSection(n){["dashboard","goods","calendar","stock","production","reports","users"].forEach(s=>{const el=document.getElementById("section-"+s);if(el)el.classList.toggle("section-hidden",s!==n);});}
     function checkPasswordChange(u){const mustChange=["ziad","talal","yas","akmal","noman"];if(mustChange.includes(u)&&!localStorage.getItem("pwChanged_"+u)){const newPw=prompt("Please set a new password for "+u+":");if(newPw&&newPw.length>=4){localStorage.setItem("pw_"+u,newPw);localStorage.setItem("pwChanged_"+u,"1");alert("Password changed. Use this next time.");}}}
-    function doLogin(){const u=document.getElementById("loginUser").value.trim(),p=document.getElementById("loginPass").value;if(USERS[u]===p||localStorage.getItem("pw_"+u)===p){document.getElementById("loginScreen").style.display="none";document.getElementById("mainApp").style.display="block";localStorage.setItem("u",u);checkPasswordChange(u);if(u==="goodsin"){document.querySelectorAll(".sidebar a").forEach(a=>{const t=a.textContent;if(!t.includes("Goods In")&&!t.includes("Calendar")&&!t.includes("Stock")&&!t.includes("Logout"))a.style.display="none";});showSection("goods");}else if(u==="day1"||u==="day2"||u==="night1"||u==="night2"){document.querySelectorAll(".sidebar a").forEach(a=>{if(!a.textContent.includes("Production")&&!a.textContent.includes("Logout"))a.style.display="none";});showSection("production");}else{showSection("dashboard");}load();renderCal();}else document.getElementById("loginError").textContent="Wrong login";}
+    function doLogin(){const u=document.getElementById("loginUser").value.trim(),p=document.getElementById("loginPass").value;if(USERS[u]===p||localStorage.getItem("pw_"+u)===p){document.getElementById("loginScreen").style.display="none";document.getElementById("mainApp").style.display="block";localStorage.setItem("u",u);checkPasswordChange(u);if(u==="ziad"){document.getElementById("usersLink").style.display="block";}if(u==="goodsin"){document.querySelectorAll(".sidebar a").forEach(a=>{const t=a.textContent;if(!t.includes("Goods In")&&!t.includes("Calendar")&&!t.includes("Stock")&&!t.includes("Logout"))a.style.display="none";});showSection("goods");}else if(u==="day1"||u==="day2"||u==="night1"||u==="night2"){document.querySelectorAll(".sidebar a").forEach(a=>{if(!a.textContent.includes("Production")&&!a.textContent.includes("Logout"))a.style.display="none";});showSection("production");}else{showSection("dashboard");}load();renderCal();resetIdle();}else document.getElementById("loginError").textContent="Wrong login";}
     function logout(){localStorage.removeItem("u");location.reload();}
-    if(localStorage.getItem("u")){document.getElementById("loginScreen").style.display="none";document.getElementById("mainApp").style.display="block";load();renderCal();autoBackup();}
+    if(localStorage.getItem("u")){document.getElementById("loginScreen").style.display="none";document.getElementById("mainApp").style.display="block";if(localStorage.getItem("u")==="ziad"){document.getElementById("usersLink").style.display="block";}load();renderCal();autoBackup();resetIdle();}
     function save(){localStorage.setItem("e",JSON.stringify(entries));localStorage.setItem("s",JSON.stringify(stock));localStorage.setItem("d",JSON.stringify(dels));}
     function load(){
       let t=0,v=0;
